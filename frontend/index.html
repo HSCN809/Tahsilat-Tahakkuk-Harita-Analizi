@@ -11,7 +11,6 @@
     <meta name="author" content="Türkiye Vergi Atlası" />
     <meta name="publisher" content="Türkiye Vergi Atlası" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-    <meta name="google-site-verification" content="google68bfda369496110d" />
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://turkiye-vergi-atlasi.up.railway.app/" />
@@ -62,6 +61,7 @@
           "@id": "https://turkiye-vergi-atlasi.up.railway.app/#website",
           "url": "https://turkiye-vergi-atlasi.up.railway.app/",
           "name": "Türkiye Vergi Atlası",
+          "alternateName": ["Vergi Atlası", "Turkiye Vergi Atlasi"],
           "description": "Türkiye il bazında vergi gelirleri tahsilat ve tahakkuk oranlarının interaktif harita ve grafik analiz platformu.",
           "inLanguage": "tr-TR"
         },
@@ -118,14 +118,24 @@
     </script>
   </head>
   <body>
-    <noscript>
-      <div style="padding: 2rem; font-family: sans-serif; background-color: #F7F5F0; color: #1E242B; min-height: 100vh;">
-        <h1>Türkiye Vergi Atlası</h1>
+    <!-- #root içeriği arama motorları ve JS yüklenene kadar görünür; React ilk render'da bunu siler. -->
+    <div id="root">
+      <main style="padding: 2rem; font-family: sans-serif; background-color: #F7F5F0; color: #1E242B; min-height: 100vh; max-width: 48rem; margin: 0 auto;">
+        <h1 style="font-size: 2rem; font-weight: 700; margin: 0 0 1rem;">Türkiye Vergi Atlası</h1>
         <p>Türkiye genelinde 81 ilin vergi gelirleri, tahsilat ve tahakkuk oranlarını gösteren interaktif harita ve grafik analiz platformu.</p>
-        <p>Bu uygulamayı tam performansıyla kullanmak için tarayıcınızda JavaScript'i etkinleştirmeniz gerekmektedir.</p>
-      </div>
-    </noscript>
-    <div id="root"></div>
+        <h2 style="font-size: 1.375rem; font-weight: 600; margin: 1.5rem 0 0.5rem;">Neler sunar?</h2>
+        <ul>
+          <li>81 il için interaktif Türkiye vergi haritası</li>
+          <li>İl bazında tahsilat, tahakkuk ve tahsilat/tahakkuk oranı karşılaştırmaları</li>
+          <li>Mali yıl ve ay bazlı filtreleme</li>
+          <li>Bölge ve vergi kategorisi bazında inceleme</li>
+          <li>CSV ve JSON formatında ham veri indirme</li>
+        </ul>
+        <h2 style="font-size: 1.375rem; font-weight: 600; margin: 1.5rem 0 0.5rem;">Veri kaynağı</h2>
+        <p>Veriler, T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü'nün yayımladığı <a href="https://muhasebat.hmb.gov.tr/genel-butce-gelirlerinin-iller-itibariyle-tahakkuk-ve-tahsilati-2004-2026" rel="noopener">genel bütçe gelirlerinin iller itibarıyla tahakkuk ve tahsilatı</a> istatistiklerine dayanır.</p>
+        <noscript><p>Bu uygulamayı kullanmak için tarayıcınızda JavaScript'i etkinleştirmeniz gerekmektedir.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-K2TNMPX1TT" referrerpolicy="no-referrer" fetchpriority="low"></script>
