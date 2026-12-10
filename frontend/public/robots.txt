@@ -4,7 +4,15 @@
 User-agent: *
 Allow: /
 
-# Prevent bots from wasting crawl budget on API proxy endpoints and internal health routes
+# Googlebot sayfayı render ederken bu okuma uçlarına erişebilmeli; engellenirse
+# harita/tablo boş ve hata mesajlı indekslenir. Daha uzun (spesifik) Allow kuralı Disallow'u ezer.
+Allow: /api/bootstrap
+Allow: /api/years
+Allow: /api/config
+Allow: /api/data
+Allow: /api/geojson
+
+# Diğer API uçları (indirme, scrape, iş durumu) ve sağlık kontrolleri taranmasın
 Disallow: /api/
 Disallow: /health
 Disallow: /healthz
