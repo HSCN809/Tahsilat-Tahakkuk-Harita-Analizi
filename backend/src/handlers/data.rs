@@ -2,7 +2,7 @@ use axum::extract::{Query, State};
 use axum::Json;
 
 use crate::db;
-use crate::models::{BootstrapResponse, ConfigQuery, ConfigResponse, DataQuery, DataResponse, YearsResponse};
+use crate::models::{BootstrapResponse, CategoryItem, ConfigQuery, ConfigResponse, DataQuery, DataResponse, YearsResponse};
 use crate::security::{validate_year, AppError};
 use crate::state::AppState;
 
@@ -81,6 +81,16 @@ pub async fn get_data(
     Ok(Json(response))
 }
 
+/// Açılış kalemi: vergi gelirleri; yoksa listenin ilk kalemi.
+/// Ad yıla göre değişir ("Vergi Gelirleri", "  I-Vergi Gelirleri"); frontend defaultCategoryId ile aynı kural.
+fn default_category(categories: &[CategoryItem]) -> Option<String> {
+    categories
+        .iter()
+        .find(|c| c.id.trim().ends_with("Vergi Gelirleri"))
+        .or_else(|| categories.first())
+        .map(|c| c.id.clone())
+}
+
 pub async fn get_bootstrap(
     State(state): State<AppState>,
 ) -> Result<Json<BootstrapResponse>, AppError> {
@@ -131,7 +141,7 @@ pub async fn get_bootstrap(
     };
 
     // 3. İlk varsayılan kategori ve son ayı belirle
-    let default_category = config.categories.first().map(|c| c.id.clone());
+    let default_category = default_category(&config.categories);
     let default_month = config.months.last().cloned();
 
     let data = if let (Some(category), Some(month)) = (default_category, default_month) {

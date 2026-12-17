@@ -572,6 +572,27 @@ async fn test_bootstrap_endpoint() {
 }
 
 #[tokio::test]
+async fn test_bootstrap_defaults_to_tax_revenue() {
+    let tmp = tempfile::tempdir().unwrap();
+    let state = setup_test_state(&tmp);
+    state.db_pool.get().unwrap().execute(
+        "UPDATE metadata_config SET categories_json =
+         '[{\"id\":\"Genel Bütçe Gelirleri\",\"name\":\"Genel Bütçe Gelirleri\"},{\"id\":\"  I-Vergi Gelirleri\",\"name\":\"I-Vergi Gelirleri\"}]'
+         WHERE year = 2025",
+        [],
+    ).unwrap();
+
+    let resp = create_app(state)
+        .oneshot(Request::builder().uri("/api/bootstrap").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+
+    let body = resp.into_body().collect().await.unwrap().to_bytes();
+    let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(json["data"]["category"], "  I-Vergi Gelirleri");
+}
+
+#[tokio::test]
 async fn test_cors_security_tightening() {
     let tmp = tempfile::tempdir().unwrap();
     let state = setup_test_state(&tmp);

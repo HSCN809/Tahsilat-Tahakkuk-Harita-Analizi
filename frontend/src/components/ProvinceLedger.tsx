@@ -6,6 +6,7 @@ import { findRegionForProvince, normalizeProvinceName } from '../utils/provinces
 
 interface ProvinceLedgerProps {
   records: ProvinceRecord[];
+  nationalCollection: number | null;
   loading: boolean;
   selectedYear: number | null;
   selectedMonth: string;
@@ -30,6 +31,7 @@ const SORT_LABELS: Record<SortColumn, string> = {
 
 export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
   records,
+  nationalCollection,
   loading,
   selectedYear,
   selectedMonth,
@@ -141,7 +143,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
       <div tabIndex={0} role="region" aria-labelledby="ledger-caption" className="overflow-x-auto border border-[#D9D4C9] rounded-[2px]">
         <table className="w-full text-xs sm:text-sm text-left border-collapse tabular-nums">
           <caption id="ledger-caption" className="sr-only">
-            İl bazlı tahakkuk, tahsilat ve tahsilat oranı kütüğü
+            İl bazlı tahakkuk, tahsilat, Türkiye tahsilatındaki pay ve tahsilat oranı kütüğü
           </caption>
           <thead className="bg-[#FAF9F6] text-[#525A63] border-b border-[#1E242B]">
             <tr className="text-[0.6875rem] font-bold uppercase tracking-[0.04em]">
@@ -190,6 +192,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
                   Tahsilat {renderSortIcon('collection')}
                 </button>
               </th>
+              <th scope="col" className="py-2.5 px-3 text-right hidden sm:table-cell">Türkiye Payı</th>
               <th
                 scope="col"
                 aria-sort={sortColumn === 'ratio' ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}
@@ -211,14 +214,14 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
             {loading ? (
               [...Array(8)].map((_, i) => (
                 <tr key={i}>
-                  <td colSpan={6} className="py-2.5 px-3">
+                  <td colSpan={7} className="py-2.5 px-3">
                     <div className="h-5 bg-[#EFECE4] rounded-[2px] motion-safe:animate-pulse" />
                   </td>
                 </tr>
               ))
             ) : sortedRecords.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-sm text-[#525A63]">
+                <td colSpan={7} className="py-8 text-center text-sm text-[#525A63]">
                   Arama kriterine uygun il bulunamadı. Arama metnini temizleyerek tüm illeri görebilirsiniz.
                 </td>
               </tr>
@@ -228,6 +231,10 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
                 const isSelected = selectedSet.has(normalized);
                 const region = findRegionForProvince(record.province) ?? '—';
                 const ratioTone = getRatioTone(record.ratio).textClass;
+                const share =
+                  nationalCollection && record.collection !== null
+                    ? formatPercent((record.collection / nationalCollection) * 100)
+                    : '—';
 
                 return (
                   <tr
@@ -260,6 +267,10 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
                     </td>
                     <td className="py-2.5 px-2 sm:px-3 text-right text-[#1E242B] whitespace-nowrap">
                       {formatCurrency(record.collection)}
+                      <span className="mt-0.5 block sm:hidden text-xs text-[#525A63]">Pay: {share}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right text-[#1E242B] whitespace-nowrap hidden sm:table-cell">
+                      {share}
                     </td>
                     <td className={`py-2.5 px-2 sm:px-3 text-right font-bold whitespace-nowrap ${ratioTone}`}>
                       {record.ratio !== null ? formatPercent(record.ratio) : '—'}

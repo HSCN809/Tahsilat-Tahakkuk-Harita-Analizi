@@ -11,13 +11,17 @@ const DownloadModal = lazy(() =>
   import('./components/DownloadModal').then((m) => ({ default: m.DownloadModal }))
 );
 import { REGIONS, normalizeProvinceName } from './utils/provinces';
-import type { MapType, SortColumn, SortDirection } from './types';
+import type { Category, MapType, SortColumn, SortDirection } from './types';
 
 const supportsAnchoredPopover =
   typeof HTMLElement !== 'undefined' &&
   Object.hasOwn(HTMLElement.prototype, 'popover') &&
   typeof CSS !== 'undefined' &&
   CSS.supports('position-area: block-end');
+
+// Kalemin adı yıla göre değişir ("Vergi Gelirleri", "  I-Vergi Gelirleri"); backend default_category ile aynı kural.
+const defaultCategoryId = (categories: Category[]): string =>
+  (categories.find((c) => c.id.trim().endsWith('Vergi Gelirleri')) ?? categories[0])?.id ?? '';
 
 function App() {
   const queryClient = useQueryClient();
@@ -28,9 +32,9 @@ function App() {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState<boolean>(false);
   const [selectedRegion, setSelectedRegion] = useState<string>('Tüm Ülke');
   const [selectedProvinces, setSelectedProvinces] = useState<string[]>([]);
-  const [mapType, setMapType] = useState<MapType>('ratio');
+  const [mapType, setMapType] = useState<MapType>('tahsilat');
 
-  const [ledgerSortColumn, setLedgerSortColumn] = useState<SortColumn>('ratio');
+  const [ledgerSortColumn, setLedgerSortColumn] = useState<SortColumn>('collection');
   const [ledgerSortDirection, setLedgerSortDirection] = useState<SortDirection>('desc');
 
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
@@ -60,10 +64,9 @@ function App() {
         const latest = bYears[bYears.length - 1];
         if (bConfig) {
           queryClient.setQueryData(['config', latest], bConfig);
-          const defaultCat = bConfig.categories[0]?.id || '';
           const defaultMonth = bConfig.months[bConfig.months.length - 1] || '';
-          if (bData && defaultCat && defaultMonth) {
-            queryClient.setQueryData(['data', latest, defaultCat, defaultMonth], bData);
+          if (bData && defaultMonth) {
+            queryClient.setQueryData(['data', latest, bData.category, defaultMonth], bData);
           }
         }
         setSelectedYear(latest);
@@ -121,7 +124,7 @@ function App() {
   const activeCategory = useMemo(() => {
     if (categories.length === 0) return '';
     if (selectedCategory && categories.some((c) => c.id === selectedCategory)) return selectedCategory;
-    return categories[0]?.id || '';
+    return defaultCategoryId(categories);
   }, [categories, selectedCategory]);
 
   const activeCategoryName = useMemo(() => {
@@ -623,6 +626,7 @@ function App() {
         {/* 3. İl Bazlı Tam Dağılım Kütüğü */}
         <ProvinceLedger
           records={filteredRecords}
+          nationalCollection={summary?.total_collection ?? null}
           loading={isDataLoading}
           selectedYear={selectedYear}
           selectedMonth={activeMonth}
