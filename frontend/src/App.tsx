@@ -696,6 +696,23 @@ function App() {
               </p>
             </div>
           </div>
+
+          <div className="p-5 space-y-1.5 border-t border-[#EAE5DA]">
+            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1E242B]">
+              Hazırlayan ve İletişim
+            </h3>
+            <p className="text-[13px] leading-relaxed text-[#525A63]">
+              Bu siteyi Hüseyin Berat Özen hazırlamıştır. Resmî bir kurum sitesi değildir; fark
+              olması hâlinde Muhasebat Genel Müdürlüğünün yayını esastır. Veri hatası, soru ve
+              önerileriniz için:{' '}
+              <a
+                href="mailto:ohuseyinberat@gmail.com"
+                className="underline decoration-[#C8C1B4] underline-offset-2 hover:text-[#1E242B]"
+              >
+                ohuseyinberat@gmail.com
+              </a>
+            </p>
+          </div>
         </section>
       </main>
 
