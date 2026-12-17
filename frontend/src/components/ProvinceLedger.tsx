@@ -87,6 +87,10 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
   const activeCategoryName =
     categories.find((c) => c.id === selectedCategory)?.name || selectedCategory;
 
+  // Kaynak dosyalar kümülatif: "Kasım" = Ocak–Kasım toplamı.
+  const periodLabel =
+    selectedMonth && selectedMonth !== 'Ocak' ? `Ocak–${selectedMonth} (kümülatif)` : selectedMonth || '—';
+
   return (
     <section
       id="il-kutugu"
@@ -99,7 +103,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
             İl Bazlı Tam Dağılım Kütüğü
           </h2>
           <p className="text-xs text-[#525A63] mt-0.5">
-            {selectedYear ?? '—'} · {selectedMonth || '—'} · {selectedRegion} · {activeCategoryName || 'Tüm Kalemler'}
+            {selectedYear ?? '—'} · {periodLabel} · {selectedRegion} · {activeCategoryName || 'Tüm Kalemler'}
           </p>
         </div>
 

@@ -664,7 +664,9 @@ function App() {
               <p className="text-[13px] leading-relaxed text-[#525A63]">
                 Türkiye Vergi Atlası, T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü
                 tarafından yayımlanan genel bütçe gelirlerinin 81 il bazındaki yıllık ve aylık
-                istatistiklerini interaktif harita ve karşılaştırmalı tablolarla sunar.
+                istatistiklerini interaktif harita ve karşılaştırmalı tablolarla sunar. Aylık
+                rakamlar kümülatiftir: &quot;Kasım&quot; seçimi, yılbaşından kasım sonuna kadarki
+                toplamı gösterir.
               </p>
             </div>
 
