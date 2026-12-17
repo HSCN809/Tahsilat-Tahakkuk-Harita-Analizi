@@ -11,6 +11,7 @@ const DownloadModal = lazy(() =>
   import('./components/DownloadModal').then((m) => ({ default: m.DownloadModal }))
 );
 import { REGIONS, normalizeProvinceName } from './utils/provinces';
+import { formatDate } from './utils/format';
 import type { Category, MapType, SortColumn, SortDirection } from './types';
 
 const supportsAnchoredPopover =
@@ -273,6 +274,12 @@ function App() {
   const rawErrorMessage = activeError instanceof Error ? activeError.message : null;
   const error = rawErrorMessage && rawErrorMessage !== dismissedError ? rawErrorMessage : null;
 
+  const latestConfig = bootstrapData?.config;
+  const dataFreshness = latestConfig?.months.length
+    ? `Son veri: ${latestConfig.months[latestConfig.months.length - 1]} ${latestConfig.year}` +
+      (latestConfig.updated_on ? ` · Güncelleme: ${formatDate(latestConfig.updated_on)}` : '')
+    : '\u00A0'; // boş satır yeri tutar, yazı gelince sayfa kaymaz
+
   const isAppInitializing =
     (bootstrapLoading && !bootstrapData) || yearsLoading || geoJsonLoading || (configLoading && !configRes);
 
@@ -306,6 +313,7 @@ function App() {
               <p className="text-xs text-[#525A63] mt-0.5 leading-snug">
                 İl Bazlı Tahsilat &amp; Tahakkuk · Hazine ve Maliye Bakanlığı Verileri
               </p>
+              <p className="text-xs text-[#525A63] mt-0.5 leading-snug">{dataFreshness}</p>
             </div>
           </div>
 

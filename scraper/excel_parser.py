@@ -397,6 +397,13 @@ def init_db(db_path: Path) -> sqlite3.Connection:
     );
     """)
 
+    conn.execute("""
+    CREATE TABLE IF NOT EXISTS year_updates (
+        year INTEGER PRIMARY KEY,
+        updated_on TEXT NOT NULL
+    );
+    """)
+
     conn.commit()
     return conn
 
@@ -501,8 +508,13 @@ def process_year(year: int, year_folder: Path) -> tuple[int, list[dict], list[st
     return year, records, mevcut_aylar, cleaned_categories_list
 
 
-def export_all_to_sqlite(target_years: list[int] | None = None, db_path: Path | None = None) -> Path:
-    """Tüm Excel verilerini SQLite veritabanına aktarır."""
+def export_all_to_sqlite(
+    target_years: list[int] | None = None, db_path: Path | None = None, updated_on: str | None = None
+) -> Path:
+    """Tüm Excel verilerini SQLite veritabanına aktarır.
+
+    updated_on: Dosyalar yeni indirildiyse indirme günü (YYYY-AA-GG); verilmezse kayıtlı tarih değişmez.
+    """
     if db_path is None:
         db_path = VERILER_DIR / "tahsilat_tahakkuk.db"
 
@@ -563,6 +575,8 @@ def export_all_to_sqlite(target_years: list[int] | None = None, db_path: Path | 
                 json.dumps(aylar, ensure_ascii=False),
                 json.dumps([{"id": c["id"], "name": c["name"]} for c in categories], ensure_ascii=False)
             ))
+            if updated_on:
+                conn.execute("INSERT OR REPLACE INTO year_updates (year, updated_on) VALUES (?, ?)", (y, updated_on))
 
             total_records += len(records)
             logger.info("Yıl %d kaydedildi: %d kayıt, %d ay, %d kategori.", y, len(records), len(aylar), len(categories))

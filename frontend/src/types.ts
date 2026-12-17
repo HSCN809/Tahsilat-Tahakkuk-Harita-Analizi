@@ -37,6 +37,7 @@ export interface ConfigResponse {
   year: number;
   months: string[];
   categories: Category[];
+  updated_on?: string | null;
 }
 
 export interface DataResponse {

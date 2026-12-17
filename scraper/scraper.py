@@ -689,7 +689,9 @@ def main():
     # Yılın eski kayıtları ile yenileri tek transaction içinde değişir; yarıda kalırsa eskisi durur.
     if updated_years:
         logger.info(">>> [ADIM 3/3] Excel verileri SQLite veritabanına aktarılıyor (ETL)...")
-        export_all_to_sqlite(updated_years)
+        # Sunucu saati UTC'dir; ziyaretçiye Türkiye günü gösterilir.
+        today_tr = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))).date().isoformat()
+        export_all_to_sqlite(updated_years, updated_on=today_tr)
         logger.info(">>> [TAMAMLANDI] Güncellenen yıllar: %s", ', '.join(map(str, updated_years)))
 
     failed_years = [y for y in valid_years if y not in updated_years]

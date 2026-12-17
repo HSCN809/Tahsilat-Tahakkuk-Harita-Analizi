@@ -1,8 +1,10 @@
+import sqlite3
+from contextlib import closing
 from types import SimpleNamespace
 
 import pytest
 
-from scraper import scraper
+from scraper import excel_parser, scraper
 from scraper.excel_parser import AY_SIRALAMASI
 
 
@@ -87,3 +89,24 @@ def test_year_is_replaced_only_when_new_data_is_not_worse(tmp_path, monkeypatch,
     assert (expected / "01_Il" / "Ocak.xlsx").read_text(encoding="utf-8") == ("yeni" if is_updated else "eski")
     assert len(list(old_2012.glob("*/*.xlsx"))) == 81 * 12
     assert not (tmp_path / "_yeni").exists()
+
+
+def test_update_date_is_saved_only_after_a_download(tmp_path, monkeypatch):
+    (tmp_path / "Yıl 2026" / "01_Adana").mkdir(parents=True)
+    monkeypatch.setattr(excel_parser, "ana_klasor", tmp_path)
+    monkeypatch.setattr(excel_parser, "process_year", lambda year, folder: (year, [{
+        "year": year, "month": "Ocak", "category_id": "a", "category_clean": "a",
+        "province": "Adana", "accrual": 1, "collection": 1, "ratio": 100,
+    }], ["Ocak"], []))
+    db = tmp_path / "test.db"
+
+    def saved():
+        with closing(sqlite3.connect(db)) as conn:
+            return conn.execute("SELECT year, updated_on FROM year_updates").fetchall()
+
+    excel_parser.export_all_to_sqlite([2026], db)
+    assert saved() == []
+    excel_parser.export_all_to_sqlite([2026], db, updated_on="2026-12-16")
+    assert saved() == [(2026, "2026-12-16")]
+    excel_parser.export_all_to_sqlite([2026], db)  # --etl-only tarihi değiştirmez
+    assert saved() == [(2026, "2026-12-16")]

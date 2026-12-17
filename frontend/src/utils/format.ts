@@ -31,6 +31,10 @@ export const formatFileSize = (bytes: number): string => {
   return `${bytes} B`;
 };
 
+// "2026-12-16" UTC gece yarısı olarak okunur; saat dilimi sabitlenmezse batıdaki ziyaretçi bir gün önceyi görür.
+export const formatDate = (isoDate: string): string =>
+  new Date(isoDate).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 export const formatPercent = (val: number | undefined | null): string => {
   if (val === undefined || val === null || isNaN(val)) return '-%';
   return `%${val.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

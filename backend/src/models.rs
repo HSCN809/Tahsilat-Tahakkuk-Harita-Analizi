@@ -28,6 +28,8 @@ pub struct ConfigResponse {
     pub year: i64,
     pub months: Vec<String>,
     pub categories: Vec<CategoryItem>,
+    /// Verinin son indirildiği gün (YYYY-AA-GG); kayıt yoksa None.
+    pub updated_on: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

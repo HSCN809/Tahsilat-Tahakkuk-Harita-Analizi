@@ -53,6 +53,10 @@ pub fn init_pool(db_path: &Path) -> Result<DbPool, AppError> {
                      year INTEGER PRIMARY KEY,
                      months_json TEXT NOT NULL,
                      categories_json TEXT NOT NULL
+                 );
+                 CREATE TABLE IF NOT EXISTS year_updates (
+                     year INTEGER PRIMARY KEY,
+                     updated_on TEXT NOT NULL
                  );",
             )
             .map_err(|e| AppError::Internal(format!("Veritabanı şema başlatma hatası: {}", e)))?;
@@ -111,7 +115,11 @@ pub fn get_years(conn: &Connection) -> Result<Vec<i64>, AppError> {
 
 pub fn get_config(conn: &Connection, year: i64) -> Result<ConfigResponse, AppError> {
     let mut stmt = conn
-        .prepare("SELECT months_json, categories_json FROM metadata_config WHERE year = ?")
+        .prepare(
+            "SELECT months_json, categories_json, updated_on
+             FROM metadata_config LEFT JOIN year_updates USING (year)
+             WHERE year = ?",
+        )
         .map_err(|e| AppError::Internal(e.to_string()))?;
 
     let mut rows = stmt
@@ -130,6 +138,7 @@ pub fn get_config(conn: &Connection, year: i64) -> Result<ConfigResponse, AppErr
             year,
             months,
             categories,
+            updated_on: row.get(2).unwrap_or_default(),
         })
     } else {
         Err(AppError::NotFound(format!(

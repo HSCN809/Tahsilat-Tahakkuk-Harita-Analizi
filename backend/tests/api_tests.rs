@@ -572,6 +572,27 @@ async fn test_bootstrap_endpoint() {
 }
 
 #[tokio::test]
+async fn test_bootstrap_returns_update_date() {
+    for (sql, expected) in [
+        ("INSERT INTO year_updates VALUES (2024, '2026-12-01')", Value::Null), // başka yılın tarihi karışmaz
+        ("INSERT INTO year_updates VALUES (2025, '2026-12-16')", Value::from("2026-12-16")),
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let state = setup_test_state(&tmp);
+        state.db_pool.get().unwrap().execute(sql, []).unwrap();
+
+        let resp = create_app(state)
+            .oneshot(Request::builder().uri("/api/bootstrap").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+
+        let body = resp.into_body().collect().await.unwrap().to_bytes();
+        let json: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(json["config"]["updated_on"], expected);
+    }
+}
+
+#[tokio::test]
 async fn test_bootstrap_defaults_to_tax_revenue() {
     let tmp = tempfile::tempdir().unwrap();
     let state = setup_test_state(&tmp);
