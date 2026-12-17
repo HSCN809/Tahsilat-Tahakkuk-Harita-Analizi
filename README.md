@@ -227,24 +227,15 @@ curl -X POST "https://<domain>/api/scrape?year_input=2024-2025" \
 İş durumu: `GET /api/jobs/status`. Aynı anda yalnızca bir scrape işi çalışır;
 ikinci istek `409` döner.
 
-## Yedekleme & Geri Yükleme
+## Veri Güncelleme Güvenliği
 
-Her başarılı scrape işleminden **sonra** mevcut veriler tek bir snapshot dosyasına
-yazılır (`veriler_backup_named` volume'u, `veriler-snapshot.tar.gz`). Yeni yedek
-eski yedeğin **üzerine yazar** (rotasyon yok).
+Scraper ayrı bir yedek almaz (`BACKUP_DIR` şu an kullanılmıyor). Bunun yerine her yılı şu sırayla günceller:
 
-Snapshot'ı dışa aktarma:
-```bash
-docker run --rm -v veriler_backup_named:/backup -v $(pwd):/out alpine \
-  cp /backup/veriler-snapshot.tar.gz /out/
-```
+1. Yeni dosyalar `veriler/_yeni` geçici klasörüne indirilir.
+2. 81 ilin geldiği ve eldeki hiçbir ayın eksilmediği kontrol edilir.
+3. Sorun yoksa o yılın klasörü ve veritabanı kayıtları yenisiyle değiştirilir; geçici klasör silinir.
 
-Geri yükleme:
-```bash
-docker run --rm -v veriler_backup_named:/backup -v $(pwd):/out alpine \
-  sh -c "cp /out/veriler-snapshot.tar.gz /backup/ && \
-         cd /backup && tar xzf veriler-snapshot.tar.gz"
-```
+Kontrol başarısız olursa o yılın eski verisi aynen kalır ve iş `failed` olarak biter. Yalnızca istenen yıl değişir, diğer yıllara dokunulmaz.
 
 ## Gözlemlenebilirlik & Loglama
 

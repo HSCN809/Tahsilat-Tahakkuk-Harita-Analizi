@@ -79,7 +79,8 @@ if ana_klasor is None:
     except Exception:
         pass
 
-FOLDER_NAME_TEMPLATE = "{year} Yılı İllere Göre Tahsilat Tahakkuk"
+# Backend ham Excel listesini bu adla arar (backend/src/handlers/files.rs).
+FOLDER_NAME_TEMPLATE = "İllere Göre Tahsilat Tahakkuk {year}"
 
 AY_SIRALAMASI = [
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",

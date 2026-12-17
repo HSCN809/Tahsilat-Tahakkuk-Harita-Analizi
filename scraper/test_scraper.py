@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from scraper import scraper
+from scraper.excel_parser import AY_SIRALAMASI
 
 
 @pytest.mark.parametrize("files, expected", [
@@ -14,15 +15,12 @@ from scraper import scraper
     # Son ay eşitse en son yüklenen kalır
     ({"/2026/12/b.xls": "KASIM,yeni", "/2026/11/a.xls": "KASIM,eski"}, "KASIM,yeni"),
     ({"/1/a.xls": "OCAK", "/2/b.xls": "MART", "/3/c.xls": "ŞUBAT"}, "MART"),
-    # Biri indirilemez ya da okunamazsa sağlam olan kalır
-    ({"/2026/11/a.xls": "EKİM", "/2026/12/b.xls": None}, "EKİM"),
+    # Okunamayan dosya elenir
     ({"/2026/11/a.xls": "EKİM", "/2026/12/b.xls": "bozuk"}, "EKİM"),
     ({"/2026/11/a.xls": "EKİM"}, "EKİM"),
 ])
 def test_download_all_keeps_file_with_latest_month(tmp_path, monkeypatch, files, expected):
     def fake_get(self, href, **kwargs):
-        if files[href] is None:
-            raise OSError("indirilemedi")
         return SimpleNamespace(content=files[href].encode(), raise_for_status=lambda: None)
 
     def fake_open(path):
@@ -41,3 +39,51 @@ def test_download_all_keeps_file_with_latest_month(tmp_path, monkeypatch, files,
     assert downloaded == [(target / "01-Adana-2026.xls", "2026")]
     assert [f.name for f in target.iterdir()] == ["01-Adana-2026.xls"]
     assert downloaded[0][0].read_text(encoding="utf-8") == expected
+
+
+def test_download_latest_fails_when_a_copy_is_missing(tmp_path, monkeypatch):
+    def fake_download(session, text, href, target, idx, total):
+        if href == "/2026/12/b.xls":
+            return False, None
+        (target / "a.xls").write_bytes(b"eski")
+        return True, target / "a.xls"
+
+    monkeypatch.setattr(scraper, "download_file", fake_download)
+    monkeypatch.setattr(scraper, "_latest_month", lambda path: 10)
+    assert scraper.download_latest(None, "a", ["/2026/11/a.xls", "/2026/12/b.xls"], tmp_path, 1, 1) == (False, None)
+
+
+def make_year(folder, month_count, provinces=81, skip=(), text="yeni"):
+    for code in range(1, provinces + 1):
+        province = folder / f"{code:02d}_Il"
+        province.mkdir(parents=True)
+        for month in AY_SIRALAMASI[:month_count]:
+            if (code, month) not in skip:
+                (province / f"{month}.xlsx").write_text(text, encoding="utf-8")
+
+
+@pytest.mark.parametrize("new, is_updated", [
+    ({"month_count": 11}, True),
+    ({"month_count": 11, "skip": {(22, "Kasım")}}, True),   # yeni ayda bakanlık kaynaklı tek eksik
+    ({"month_count": 11, "provinces": 80}, False),          # bir il inmedi
+    ({"month_count": 6}, False),                            # son ay geriye gidiyor
+    ({"month_count": 11, "skip": {(5, "Mart")}}, False),    # eldeki bir ay eksiliyor
+    ({"month_count": 0}, False),
+])
+def test_year_is_replaced_only_when_new_data_is_not_worse(tmp_path, monkeypatch, new, is_updated):
+    root = tmp_path / "Tahsilat Tahakkuk Excel Dosyaları"
+    old_2026 = root / "2026 Yılı İllere Göre Tahsilat Tahakkuk"
+    old_2012 = root / "İllere Göre Tahsilat Tahakkuk 2012"
+    make_year(old_2026, 7, text="eski")
+    make_year(old_2012, 12, text="eski")
+    stats = dict.fromkeys(["total_provinces_expected", "total_provinces_converted", "total_months_expected", "total_months_converted"], 0)
+    monkeypatch.setattr(scraper, "download_all", lambda links, dirs, year: make_year(dirs[2026], **new))
+    monkeypatch.setattr(scraper, "convert_all", lambda files, dirs: {**stats, "missing_data_list": []})
+
+    assert scraper.update_year_folders([2026], [], root, 2026) == ([2026] if is_updated else [])
+
+    expected = root / "İllere Göre Tahsilat Tahakkuk 2026" if is_updated else old_2026
+    assert sorted(root.iterdir()) == sorted([old_2012, expected])
+    assert (expected / "01_Il" / "Ocak.xlsx").read_text(encoding="utf-8") == ("yeni" if is_updated else "eski")
+    assert len(list(old_2012.glob("*/*.xlsx"))) == 81 * 12
+    assert not (tmp_path / "_yeni").exists()

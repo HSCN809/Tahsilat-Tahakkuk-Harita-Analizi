@@ -4,13 +4,16 @@ import logging
 import os
 import re
 import shutil
+import sys
 import time
 import unicodedata
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
 from selenium import webdriver
 from selenium.common.exceptions import (
     ElementClickInterceptedException,
@@ -21,6 +24,7 @@ from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.webdriver.support.ui import WebDriverWait
+from urllib3.util.retry import Retry
 
 logging.basicConfig(
     level=logging.INFO,
@@ -63,6 +67,7 @@ def normalize_month_name(name):
     return name
 
 
+PROVINCE_COUNT = 81
 MONTH_PRIORITY = ["aralik", "kasim", "ekim", "eylul", "agustos", "temmuz", "haziran", "mayis", "nisan", "mart", "subat", "ocak"]
 
 
@@ -147,14 +152,13 @@ def download_latest(session, link_text, hrefs, target_dir, idx, total):
     if len(hrefs) == 1:
         return download_file(session, link_text, hrefs[0], target_dir, idx, total)
 
-    best_file, file_path, best_month, failed = None, None, -1, 0
+    best_file, best_month = None, -1
     # Adresteki /yıl/ay/ yükleme tarihidir; son ay eşitse en son yüklenen dosya kalır.
     for href in sorted(hrefs):
-        success, downloaded = download_file(session, link_text, href, target_dir, idx, total)
+        success, file_path = download_file(session, link_text, href, target_dir, idx, total)
         if not success:
-            failed += 1
-            continue
-        file_path = downloaded
+            # İnmeyen dosya daha yeni olabilir; eski ayla devam etmek yerine il eksik sayılır.
+            return False, None
         month = _latest_month(file_path)
         if month >= best_month:
             best_file, best_month = file_path.with_name(file_path.name + ".best"), month
@@ -162,10 +166,6 @@ def download_latest(session, link_text, hrefs, target_dir, idx, total):
         else:
             os.remove(file_path)
 
-    if failed:
-        logger.warning("%s: aynı adlı %d dosyadan %d tanesi indirilemedi, son ay eksik olabilir.", link_text, len(hrefs), failed)
-    if best_file is None:
-        return False, None
     os.replace(best_file, file_path)
     return True, file_path
 
@@ -336,18 +336,21 @@ def detect_year_bounds(driver, current_year):
     return min_year, max_year
 
 
+def _year_folders(excel_ana_dir, y):
+    if not excel_ana_dir.exists():
+        return []
+    matches = ((d, re.search(r"(\d{4})", d)) for d in os.listdir(excel_ana_dir))
+    return [excel_ana_dir / d for d, m in matches if m and int(m.group(1)) == y]
+
+
 def prepare_download_dirs(valid_years, excel_ana_dir):
     indir_konumlari = {}
     for y in valid_years:
-        if excel_ana_dir.exists():
-            for d in os.listdir(excel_ana_dir):
-                m = re.search(r"(\d{4})", d)
-                if m and int(m.group(1)) == y:
-                    p = excel_ana_dir / d
-                    try:
-                        shutil.rmtree(p)
-                    except Exception:
-                        pass
+        for p in _year_folders(excel_ana_dir, y):
+            try:
+                shutil.rmtree(p)
+            except Exception:
+                pass
 
         path = excel_ana_dir / FOLDER_NAME_TEMPLATE.format(year=y)
         os.makedirs(path, exist_ok=True)
@@ -456,6 +459,7 @@ def download_all(all_links_data, indir_konumlari, current_year):
     logger.info("Toplam %d adet Excel linki bulundu. Paralel indirme başlatılıyor...", len(all_links_data))
     downloaded_files = []
     session = requests.Session()
+    session.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=1, status_forcelist=(429, 500, 502, 503, 504))))
     start_time = time.time()
 
     # Bakanlık aynı ilin eski ve yeni dosyasını aynı adla birlikte yayımlayabiliyor.
@@ -527,6 +531,57 @@ def convert_all(downloaded_files, indir_konumlari):
         "year_stats": year_stats,
         "missing_data_list": missing_data_list,
     }
+
+
+def _provinces_per_month(year_folder):
+    return Counter(f.stem for f in year_folder.glob("[0-9][0-9]_*/*.xlsx"))
+
+
+def find_problem(new_folder, old_folders):
+    """Yeni veri eskisinin yerine geçemeyecekse nedenini döner, geçebilirse None."""
+    province_count = len({f.parent for f in new_folder.glob("[0-9][0-9]_*/*.xlsx")})
+    if province_count != PROVINCE_COUNT:
+        return f"{PROVINCE_COUNT} il beklenirken {province_count} il geldi"
+
+    new, old = _provinces_per_month(new_folder), Counter()
+    for folder in old_folders:
+        old |= _provinces_per_month(folder)
+    worse = [f"{month} ({old[month]} ilden {new[month]} ile düşüyor)" for month in old if new[month] < old[month]]
+    if worse:
+        return "eldeki aylar eksiliyor: " + ", ".join(worse)
+
+    # Bakanlık dosyalarında tek bir ilin ayı eksik olabiliyor (örn. Edirne Kasım 2023); bu güncellemeyi durdurmaz.
+    for month, count in new.items():
+        if count < PROVINCE_COUNT:
+            logger.warning("%s ayı %d ilde var, %d ilde eksik.", month, count, PROVINCE_COUNT - count)
+    return None
+
+
+def update_year_folders(valid_years, all_links_data, excel_ana_dir, current_year):
+    """Her yılı geçici klasöre indirir, yalnızca sorunsuzsa eskisinin yerine koyar. Güncellenen yılları döner."""
+    # Taşımanın kopyalamaya dönüşmemesi için geçici klasör aynı diskte (Railway volume'unda) durur.
+    staging_dir = excel_ana_dir.parent / "_yeni"
+    shutil.rmtree(staging_dir, ignore_errors=True)
+    updated_years = []
+    try:
+        for y in valid_years:
+            staged = prepare_download_dirs([y], staging_dir)
+            year_links = [link for link in all_links_data if link[2] == y]
+            stats = convert_all(download_all(year_links, staged, current_year), staged)
+
+            problem = find_problem(staged[y], _year_folders(excel_ana_dir, y))
+            if problem:
+                logger.error("%s yılı güncellenmedi, eski veri korunuyor: %s", y, problem)
+                continue
+
+            target = prepare_download_dirs([y], excel_ana_dir)[y]
+            os.rmdir(target)
+            os.replace(staged[y], target)
+            updated_years.append(y)
+            print_report([y], excel_ana_dir, stats)
+    finally:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+    return updated_years
 
 
 def print_report(valid_years, excel_ana_dir, stats):
@@ -613,19 +668,11 @@ def main():
         valid_years = parse_years_input(year_input, min_year, max_year)
         if not valid_years:
             logger.error("Geçerli bir yıl bulunamadı (%s)", year_input)
-            return
+            sys.exit(1)
 
         logger.info("Seçilen Yıllar: %s", ', '.join(map(str, valid_years)))
 
-        # 1. ADIM: Silme (Eski klasörler ve SQLite kayıtları)
-        logger.info(">>> [ADIM 1/3] Eski kayıtlar ve klasörler temizleniyor...")
-        for y in valid_years:
-            clean_year_data(y, excel_ana_dir)
-
-        indir_konumlari = prepare_download_dirs(valid_years, excel_ana_dir)
-
-        # 2. ADIM: Web'den indirme
-        logger.info(">>> [ADIM 2/3] Web'den güncel Excel dosyaları indiriliyor...")
+        logger.info(">>> [ADIM 1/3] Excel bağlantıları toplanıyor...")
         all_links_data = collect_links(driver, wait, target_url, valid_years)
     finally:
         logger.info("Tarayıcı kapatılıyor...")
@@ -634,18 +681,21 @@ def main():
 
     if not all_links_data:
         logger.error("İndirilecek link bulunamadı.")
-        return
+        sys.exit(1)
 
-    downloaded_files = download_all(all_links_data, indir_konumlari, current_year)
-    stats = convert_all(downloaded_files, indir_konumlari)
-    print_report(valid_years, excel_ana_dir, stats)
+    logger.info(">>> [ADIM 2/3] Excel dosyaları indiriliyor ve kontrol ediliyor...")
+    updated_years = update_year_folders(valid_years, all_links_data, excel_ana_dir, current_year)
 
-    # 3. ADIM: SQLite Veritabanına Yazma
-    logger.info(">>> [ADIM 3/3] Excel verileri SQLite veritabanına aktarılıyor (ETL)...")
-    export_all_to_sqlite(valid_years)
-    logger.info("================================================================================")
-    logger.info(">>> [TAMAMLANDI] %s yılı silme, indirme ve DB aktarımı tek seferde bitti!", ', '.join(map(str, valid_years)))
-    logger.info("================================================================================")
+    # Yılın eski kayıtları ile yenileri tek transaction içinde değişir; yarıda kalırsa eskisi durur.
+    if updated_years:
+        logger.info(">>> [ADIM 3/3] Excel verileri SQLite veritabanına aktarılıyor (ETL)...")
+        export_all_to_sqlite(updated_years)
+        logger.info(">>> [TAMAMLANDI] Güncellenen yıllar: %s", ', '.join(map(str, updated_years)))
+
+    failed_years = [y for y in valid_years if y not in updated_years]
+    if failed_years:
+        logger.error("Güncellenemeyen yıllar: %s", ', '.join(map(str, failed_years)))
+        sys.exit(1)
 
 
 if __name__ == "__main__":
