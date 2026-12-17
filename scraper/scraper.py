@@ -63,10 +63,12 @@ def normalize_month_name(name):
     return name
 
 
+MONTH_PRIORITY = ["aralik", "kasim", "ekim", "eylul", "agustos", "temmuz", "haziran", "mayis", "nisan", "mart", "subat", "ocak"]
+
+
 def get_best_sheet_name(sheet_names):
-    month_priority = ["aralik", "kasim", "ekim", "eylul", "agustos", "temmuz", "haziran", "mayis", "nisan", "mart", "subat", "ocak"]
     normalized_sheets = {normalize_month_name(sh): sh for sh in sheet_names}
-    for month in month_priority:
+    for month in MONTH_PRIORITY:
         if month in normalized_sheets:
             return normalized_sheets[month]
     return sheet_names[0]
@@ -117,6 +119,57 @@ def download_file(session, link_text, link_href, target_dir, idx, total):
         return False, None
 
 
+def _open_excel(xls_file):
+    if str(xls_file).lower().endswith(".xls"):
+        return pd.ExcelFile(xls_file, engine='xlrd')
+    try:
+        return pd.ExcelFile(xls_file, engine='calamine')
+    except Exception:
+        return pd.ExcelFile(xls_file, engine='xlrd')
+
+
+def _latest_month(xls_file):
+    """Dosyadaki son ayın numarasını (1-12) döner; ay sayfası yoksa ya da dosya okunamazsa 0."""
+    try:
+        xls = _open_excel(xls_file)
+        try:
+            months = {normalize_month_name(sh) for sh in xls.sheet_names}
+        finally:
+            xls.close()
+    except Exception:
+        logger.warning("Son ay okunamadı: %s", xls_file, exc_info=True)
+        return 0
+    return next((12 - i for i, month in enumerate(MONTH_PRIORITY) if month in months), 0)
+
+
+def download_latest(session, link_text, hrefs, target_dir, idx, total):
+    """Aynı adla yayımlanan dosyalardan son ayı içereni bırakır, diğerlerini siler."""
+    if len(hrefs) == 1:
+        return download_file(session, link_text, hrefs[0], target_dir, idx, total)
+
+    best_file, file_path, best_month, failed = None, None, -1, 0
+    # Adresteki /yıl/ay/ yükleme tarihidir; son ay eşitse en son yüklenen dosya kalır.
+    for href in sorted(hrefs):
+        success, downloaded = download_file(session, link_text, href, target_dir, idx, total)
+        if not success:
+            failed += 1
+            continue
+        file_path = downloaded
+        month = _latest_month(file_path)
+        if month >= best_month:
+            best_file, best_month = file_path.with_name(file_path.name + ".best"), month
+            os.replace(file_path, best_file)
+        else:
+            os.remove(file_path)
+
+    if failed:
+        logger.warning("%s: aynı adlı %d dosyadan %d tanesi indirilemedi, son ay eksik olabilir.", link_text, len(hrefs), failed)
+    if best_file is None:
+        return False, None
+    os.replace(best_file, file_path)
+    return True, file_path
+
+
 def convert_file(xls_file, year, indir_konumu):
     base_name = os.path.basename(xls_file)
 
@@ -138,13 +191,7 @@ def convert_file(xls_file, year, indir_konumu):
         province_folder_name = "_".join(cleaned_name.replace(".xlsx", "").split("_")[:-1])
         province_dir = indir_konumu / province_folder_name
         os.makedirs(province_dir, exist_ok=True)
-        if str(xls_file).lower().endswith(".xls"):
-            xls = pd.ExcelFile(xls_file, engine='xlrd')
-        else:
-            try:
-                xls = pd.ExcelFile(xls_file, engine='calamine')
-            except Exception:
-                xls = pd.ExcelFile(xls_file, engine='xlrd')
+        xls = _open_excel(xls_file)
         sheet_names = xls.sheet_names
 
         valid_sheets_count = sum(1 for sh in sheet_names if normalize_month_name(sh) in MONTH_DISPLAY_NAMES)
@@ -411,10 +458,15 @@ def download_all(all_links_data, indir_konumlari, current_year):
     session = requests.Session()
     start_time = time.time()
 
+    # Bakanlık aynı ilin eski ve yeni dosyasını aynı adla birlikte yayımlayabiliyor.
+    hrefs_by_file = {}
+    for text, href, y in all_links_data:
+        hrefs_by_file.setdefault((text, y), []).append(href)
+
     with ThreadPoolExecutor(max_workers=10) as executor:
         futures = [
-            executor.submit(download_file, session, text, href, indir_konumlari[y], idx, len(all_links_data))
-            for idx, (text, href, y) in enumerate(all_links_data, 1)
+            executor.submit(download_latest, session, text, hrefs, indir_konumlari[y], idx, len(hrefs_by_file))
+            for idx, ((text, y), hrefs) in enumerate(hrefs_by_file.items(), 1)
         ]
         for future in as_completed(futures):
             success, file_path = future.result()
