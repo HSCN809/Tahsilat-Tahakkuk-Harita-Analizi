@@ -712,6 +712,9 @@ function App() {
                 ohuseyinberat@gmail.com
               </a>
             </p>
+            <p className="text-[13px] leading-relaxed text-[#525A63]">
+              Bu site çerez ve ziyaretçi izleme aracı kullanmaz.
+            </p>
           </div>
         </section>
       </main>
