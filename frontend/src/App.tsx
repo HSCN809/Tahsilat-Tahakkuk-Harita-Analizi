@@ -10,7 +10,7 @@ import { fetchYears, fetchConfig, fetchData, fetchGeoJson, fetchBootstrap } from
 const DownloadModal = lazy(() =>
   import('./components/DownloadModal').then((m) => ({ default: m.DownloadModal }))
 );
-import { REGIONS, normalizeProvinceName } from './utils/provinces';
+import { PROVINCES_BY_REGION, REGIONS, findRegionForProvince, normalizeProvinceName } from './utils/provinces';
 import { formatDate } from './utils/format';
 import type { Category, MapType, SortColumn, SortDirection } from './types';
 
@@ -32,7 +32,11 @@ function App() {
   const [searchCategory, setSearchCategory] = useState<string>('');
   const [categoryMenuOpen, setCategoryMenuOpen] = useState<boolean>(false);
   const [selectedRegion, setSelectedRegion] = useState<string>('Tüm Ülke');
-  const [selectedProvinces, setSelectedProvinces] = useState<string[]>([]);
+  // İl sayfasındaki "Haritada göster" bağlantısı (/#konya) ili seçili açar.
+  const [selectedProvinces, setSelectedProvinces] = useState<string[]>(() => {
+    const fromHash = window.location.hash.slice(1);
+    return findRegionForProvince(fromHash) ? [normalizeProvinceName(fromHash)] : [];
+  });
   const [mapType, setMapType] = useState<MapType>('tahsilat');
 
   const [ledgerSortColumn, setLedgerSortColumn] = useState<SortColumn>('collection');
@@ -651,7 +655,39 @@ function App() {
           onSelectProvince={handleSelectProvince}
         />
 
-        {/* 4. Hakkında ve Metodoloji (SEO & Kullanıcı Rehberi) */}
+        {/* 4. İl Sayfaları */}
+        <nav
+          aria-labelledby="province-pages-heading"
+          className="bg-white border border-[#D9D4C9] rounded-[4px]"
+        >
+          <h2
+            id="province-pages-heading"
+            className="px-5 py-3 border-b-2 border-[#1E242B] text-sm font-bold text-[#1E242B] tracking-tight"
+          >
+            81 İlin Vergi Sayfası
+          </h2>
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
+            {Object.entries(PROVINCES_BY_REGION).map(([region, names]) => (
+              <div key={region}>
+                <h3 className="text-sm font-bold text-[#1E242B]">{region}</h3>
+                <ul className="mt-1 flex flex-wrap gap-x-4 text-sm text-[#525A63]">
+                  {names.map((name) => (
+                    <li key={name}>
+                      <a
+                        href={`/il/${normalizeProvinceName(name)}`}
+                        className="inline-block py-1 underline decoration-[#C8C1B4] underline-offset-2 hover:text-[#9E2A2B]"
+                      >
+                        {name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </nav>
+
+        {/* 5. Hakkında ve Metodoloji (SEO & Kullanıcı Rehberi) */}
         <section
           aria-labelledby="about-methodology-heading"
           className="bg-white border border-[#D9D4C9] rounded-[4px]"

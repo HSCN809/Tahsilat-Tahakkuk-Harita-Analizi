@@ -194,8 +194,8 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
             </h2>
             <p className="text-xs text-[#525A63] mt-0.5 tabular-nums">
               {regionName ? `${regionName} Bölgesi` : 'Türkiye'}
-              {nationalRank ? ` · Türkiye #${nationalRank}/${natTotal}` : ''}
-              {regionalRank && regionalTotal > 0 ? ` · Bölge #${regionalRank}/${regionalTotal}` : ''}
+              {nationalRank ? ` · Oran sırası: Türkiye ${nationalRank}/${natTotal}` : ''}
+              {regionalRank && regionalTotal > 0 ? `, bölge ${regionalRank}/${regionalTotal}` : ''}
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -288,6 +288,15 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
           )}
         </div>
 
+        {regionName && (
+          <a
+            href={`/il/${normalized}`}
+            className="flex items-center justify-center min-h-11 px-4 bg-[#9E2A2B] hover:bg-[#822021] text-white text-sm font-semibold rounded-[4px] transition-colors duration-150"
+          >
+            {record.province} sayfasını aç
+          </a>
+        )}
+
         <p className="text-[0.6875rem] text-[#525A63] border-t border-[#EAE5DA] pt-2.5">
           Kıyaslamak üzere başka bir il eklemek için{' '}
           <kbd className="px-1 py-0.5 text-[0.625rem] font-semibold bg-[#F3EFE6] border border-[#D9D4C9] rounded-[2px] text-[#1E242B]">
@@ -343,8 +352,8 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
                   </span>
                   <span className="block text-[0.6875rem] text-[#525A63] mt-0.5 tabular-nums">
                     {item.regionName ?? 'Türkiye'}
-                    {item.nationalRank ? ` · TR #${item.nationalRank}` : ''}
-                    {item.regionalRank && item.regionalTotal > 0 ? ` · Bölge #${item.regionalRank}` : ''}
+                    {item.nationalRank ? ` · Oran sırası: Türkiye ${item.nationalRank}` : ''}
+                    {item.regionalRank && item.regionalTotal > 0 ? `, bölge ${item.regionalRank}` : ''}
                   </span>
                 </div>
 

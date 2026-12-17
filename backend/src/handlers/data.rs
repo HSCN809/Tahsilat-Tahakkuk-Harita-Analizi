@@ -83,7 +83,7 @@ pub async fn get_data(
 
 /// Açılış kalemi: vergi gelirleri; yoksa listenin ilk kalemi.
 /// Ad yıla göre değişir ("Vergi Gelirleri", "  I-Vergi Gelirleri"); frontend defaultCategoryId ile aynı kural.
-fn default_category(categories: &[CategoryItem]) -> Option<String> {
+pub(crate) fn default_category(categories: &[CategoryItem]) -> Option<String> {
     categories
         .iter()
         .find(|c| c.id.trim().ends_with("Vergi Gelirleri"))

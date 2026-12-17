@@ -23,6 +23,7 @@ Turns raw multi-sheet Treasury and Finance Ministry Excel tables (2004–2026) i
 
 - Single-page Turkish (`tr-TR`) web application served via Nginx (production on Railway) and Vite/React (development).
 - Consumes existing Rust/Axum endpoints (`/api/bootstrap`, `/api/years`, `/api/config`, `/api/data`, `/api/geojson`, `/api/files`, `/api/files/download`).
+- 81 province pages (`/il/konya`) are rendered as complete HTML by the backend (`backend/src/handlers/province.rs`); their styles and chart are built from `frontend/src/il.css` and `frontend/src/il.ts`.
 - Each `/api/data` query returns a single `(year, category, month)` cross-section with `summary` and 81-province `records`.
 - Users inspect provinces visually on the map, click a province to open a pinned Province Detail & Ranking Panel (comparing the province against Turkey and regional averages), filter by year, month, region (`Tüm Ülke` + 7 geographical regions), and revenue/tax category, compare top/bottom provinces, sort full 81-province tables, and download original `.xls` files.
 

@@ -721,3 +721,77 @@ async fn test_cors_security_tightening() {
     );
 }
 
+
+async fn get_text(app: axum::Router, uri: &str) -> (StatusCode, String) {
+    let resp = app
+        .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let status = resp.status();
+    let body = resp.into_body().collect().await.unwrap().to_bytes();
+    (status, String::from_utf8(body.to_vec()).unwrap())
+}
+
+#[tokio::test]
+async fn test_province_page() {
+    let tmp = tempfile::tempdir().unwrap();
+    let state = setup_test_state(&tmp);
+    {
+        let conn = state.db_pool.get().unwrap();
+        let tax = r#"{"id":"  I-Vergi Gelirleri","name":"Vergi Gelirleri"}"#;
+        conn.execute_batch(&format!(
+            r#"DELETE FROM metadata_config; DELETE FROM tax_records;
+               INSERT INTO metadata_config VALUES (2025, '["Kasım","Aralık"]', '[{tax}]');
+               INSERT INTO metadata_config VALUES (2026, '["Ekim","Kasım"]', '[{tax},{{"id":"    a) Gelir Vergisi","name":"Gelir Vergisi"}}]');
+               INSERT INTO tax_records VALUES
+                 (2025, 'Kasım', '', 'i-vergi gelirleri', 'Afyon_Karahisar', 40000000, 20000000, 50),
+                 (2025, 'Aralık', '', 'i-vergi gelirleri', 'Afyon_Karahisar', 50000000, 25000000, 50),
+                 (2026, 'Kasım', '', 'i-vergi gelirleri', 'Afyon', 40000000, 30000000, 75),
+                 (2026, 'Kasım', '', 'i-vergi gelirleri', 'İzmir', 100000000, 90000000, 90),
+                 (2026, 'Kasım', '', 'a) gelir vergisi', 'Afyon', 20000000, 12000000, 60);"#
+        ))
+        .unwrap();
+    }
+    let app = create_app(state);
+
+    let (status, html) = get_text(app.clone(), "/il/afyonkarahisar").await;
+    assert_eq!(status, StatusCode::OK);
+    for expected in [
+        "<h1>Afyonkarahisar vergi tahsilatı</h1>",
+        "2026 yılının ilk 11 ayında",
+        "<strong>30,00</strong> milyar ₺",
+        // Geçen yılla aynı ay (20) kıyaslanır, yıl sonu toplamı (25) değil.
+        "<b>%50,0</b> fazla",
+        "<b>2. sırada</b>",
+        "Her 100 liralık tahsilatın 40 lirası: gelir vergisi.",
+        "<li><span>Diğer</span><i><b style=\"width:100.0%\"></b></i><strong>18,00</strong>",
+        r#"<a href="/il/izmir">İzmir</a>"#,
+        r#"<link rel="canonical" href="https://turkiye-vergi-atlasi.up.railway.app/il/afyonkarahisar">"#,
+    ] {
+        assert!(html.contains(expected), "sayfada yok: {expected}");
+    }
+
+    // Listede olup verisi olmayan il ve bilinmeyen ad
+    assert_eq!(get_text(app.clone(), "/il/konya").await.0, StatusCode::NOT_FOUND);
+    assert_eq!(get_text(app, "/il/%3Cscript%3E").await.0, StatusCode::NOT_FOUND);
+}
+
+/// İl listesi beş yerde duruyor; biri eksik kalırsa kırık bağlantı ya da boş harita olur.
+#[test]
+fn test_province_list_matches_frontend_files() {
+    use backend::handlers::province::{slug, PROVINCES};
+    let read = |path: &str| {
+        std::fs::read_to_string(format!("{}/../frontend/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+    };
+    let (sitemap, index, map, ts) =
+        (read("public/sitemap.xml"), read("index.html"), read("public/turkiye.svg"), read("src/utils/provinces.ts"));
+    let names: Vec<&str> = PROVINCES.iter().flat_map(|(_, n)| n.iter().copied()).collect();
+    assert_eq!(names.len(), 81);
+    for name in names {
+        let slug = slug(name);
+        assert!(sitemap.contains(&format!("/il/{slug}</loc>")), "sitemap: {name}");
+        assert!(index.contains(&format!(r#"<a href="/il/{slug}">{name}</a>"#)), "index.html: {name}");
+        assert!(map.contains(&format!(r#"<path id="{slug}""#)), "turkiye.svg: {name}");
+        assert!(ts.contains(&format!("'{name}'")), "provinces.ts: {name}");
+    }
+}

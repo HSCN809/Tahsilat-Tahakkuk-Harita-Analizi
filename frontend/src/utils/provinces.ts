@@ -1,36 +1,39 @@
 // Türkiye coğrafi bölgeleri ve il adı normalizasyonu — TEK kaynak.
 // App.tsx ve Map.tsx buradan import eder.
 
-export const REGIONS: { [key: string]: string[] } = {
-  "Marmara": [
-    "balikesir", "bilecik", "bursa", "canakkale", "edirne", "istanbul",
-    "kirklareli", "kocaeli", "sakarya", "tekirdag", "yalova"
+// Backend province.rs PROVINCES ile aynı liste.
+export const PROVINCES_BY_REGION: { [key: string]: string[] } = {
+  'Marmara': [
+    'Balıkesir', 'Bilecik', 'Bursa', 'Çanakkale', 'Edirne', 'İstanbul',
+    'Kırklareli', 'Kocaeli', 'Sakarya', 'Tekirdağ', 'Yalova',
   ],
-  "Ege": [
-    "afyonkarahisar", "aydin", "denizli", "izmir", "kutahya", "manisa",
-    "mugla", "usak"
+  'Ege': [
+    'Afyonkarahisar', 'Aydın', 'Denizli', 'İzmir', 'Kütahya', 'Manisa',
+    'Muğla', 'Uşak',
   ],
-  "Akdeniz": [
-    "adana", "antalya", "burdur", "hatay", "isparta", "mersin",
-    "kahramanmaras", "osmaniye"
+  'Akdeniz': [
+    'Adana', 'Antalya', 'Burdur', 'Hatay', 'Isparta', 'Kahramanmaraş',
+    'Mersin', 'Osmaniye',
   ],
-  "İç Anadolu": [
-    "ankara", "cankiri", "eskisehir", "kayseri", "kirsehir", "konya",
-    "nevsehir", "nigde", "sivas", "yozgat", "aksaray", "karaman", "kirikkale"
+  'İç Anadolu': [
+    'Aksaray', 'Ankara', 'Çankırı', 'Eskişehir', 'Karaman', 'Kayseri',
+    'Kırıkkale', 'Kırşehir', 'Konya', 'Nevşehir', 'Niğde', 'Sivas',
+    'Yozgat',
   ],
-  "Karadeniz": [
-    "amasya", "artvin", "bolu", "corum", "giresun", "gumushane", "ordu",
-    "rize", "samsun", "sinop", "tokat", "trabzon", "bayburt", "bartin",
-    "karabuk", "zonguldak", "duzce", "kastamonu"
+  'Karadeniz': [
+    'Amasya', 'Artvin', 'Bartın', 'Bayburt', 'Bolu', 'Çorum',
+    'Düzce', 'Giresun', 'Gümüşhane', 'Karabük', 'Kastamonu', 'Ordu',
+    'Rize', 'Samsun', 'Sinop', 'Tokat', 'Trabzon', 'Zonguldak',
   ],
-  "Doğu Anadolu": [
-    "agri", "bingol", "bitlis", "elazig", "erzincan", "erzurum", "hakkari",
-    "kars", "malatya", "mus", "tunceli", "van", "ardahan", "igdir"
+  'Doğu Anadolu': [
+    'Ağrı', 'Ardahan', 'Bingöl', 'Bitlis', 'Elazığ', 'Erzincan',
+    'Erzurum', 'Hakkari', 'Iğdır', 'Kars', 'Malatya', 'Muş',
+    'Tunceli', 'Van',
   ],
-  "Güneydoğu Anadolu": [
-    "adiyaman", "diyarbakir", "gaziantep", "mardin", "siirt", "sanliurfa",
-    "batman", "sirnak", "kilis"
-  ]
+  'Güneydoğu Anadolu': [
+    'Adıyaman', 'Batman', 'Diyarbakır', 'Gaziantep', 'Kilis', 'Mardin',
+    'Siirt', 'Şanlıurfa', 'Şırnak',
+  ],
 };
 
 /**
@@ -63,6 +66,11 @@ export const normalizeProvinceName = (name: string): string => {
 
   return normalized;
 };
+
+/** Bölge -> normalize edilmiş il adları */
+export const REGIONS: { [key: string]: string[] } = Object.fromEntries(
+  Object.entries(PROVINCES_BY_REGION).map(([region, names]) => [region, names.map(normalizeProvinceName)])
+);
 
 /**
  * Verilen il adına karşılık gelen coğrafi bölgeyi döndürür.
