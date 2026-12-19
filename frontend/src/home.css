@@ -1074,6 +1074,19 @@ button, input, select {
   gap: 0.5rem;
 }
 
+.compare-guidance-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.compare-guidance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
 .compare-guidance-wrap {
   border-top: 1px solid var(--border-row);
   padding-top: 0.625rem;
@@ -1160,21 +1173,28 @@ button, input, select {
 }
 
 .insp-cta {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.75rem;
   background: var(--accent-crimson);
   color: #FFFFFF;
-  font-size: 0.875rem;
+  border: 1px solid var(--accent-crimson);
+  font-size: 0.75rem;
   font-weight: 600;
-  border-radius: 4px;
+  border-radius: 3px;
   text-decoration: none;
-  transition: background-color 150ms ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.insp-cta:hover { background: var(--accent-crimson-hover); }
+.insp-cta:hover {
+  background: var(--accent-crimson-hover);
+  border-color: var(--accent-crimson-hover);
+}
 
 .insp-list {
   min-height: 0;

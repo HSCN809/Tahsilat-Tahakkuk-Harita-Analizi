@@ -29,13 +29,17 @@ function clampRatio(r: number): number {
   return Math.max(0, Math.min(100, r)) / 100;
 }
 
-function compareGuidanceHtml(compareMode: boolean): string {
+function compareGuidanceHtml(compareMode: boolean, trailingHtml = ''): string {
   const text = compareMode
     ? 'Karşılaştırma modu açık: dokunduğunuz her il kıyaslamaya eklenir veya çıkarılır.'
     : `<span class="desktop-pointer-only">Çoklu il kıyaslaması için Karşılaştır modunu açın veya <kbd class="kbd-hint">Ctrl</kbd> + tıklama yapın.</span>` +
       `<span class="touch-only">Çoklu il kıyaslaması için Karşılaştır modunu açın.</span>`;
   const btnContent = compareMode ? `${ICON_CHECK('icon-14')}<span>Karşılaştırma Açık</span>` : 'Karşılaştır';
-  return `<div class="compare-guidance"><p class="insp-text">${text}</p><button type="button" data-action="toggle-compare" aria-pressed="${compareMode}" class="btn-outline-sm">${btnContent}</button></div>`;
+  const btn = `<button type="button" data-action="toggle-compare" aria-pressed="${compareMode}" class="btn-outline-sm">${btnContent}</button>`;
+  if (trailingHtml) {
+    return `<div class="compare-guidance compare-guidance-stacked"><p class="insp-text">${text}</p><div class="compare-guidance-actions">${btn}${trailingHtml}</div></div>`;
+  }
+  return `<div class="compare-guidance"><p class="insp-text">${text}</p>${btn}</div>`;
 }
 
 export class InspectorView {
@@ -158,8 +162,7 @@ export class InspectorView {
         `<div><div class="bar-head"><strong>İl Tahsilat Oranı</strong><strong class="${tone.textClass} tabular-nums">${formatPercent(ratio)}</strong></div><div class="bar-track"><div class="comparison-bar-fill ${tone.bgClass}" style="transform:scaleX(${clampRatio(ratio)})"></div></div></div>` +
         regBar + natBar +
         `</div>` +
-        cta +
-        `<div class="compare-guidance-wrap">${compareGuidanceHtml(state.compareMode)}</div>`;
+        `<div class="compare-guidance-wrap">${compareGuidanceHtml(state.compareMode, cta)}</div>`;
       return;
     }
 
