@@ -1,4 +1,4 @@
-import { downloadFiles, fetchFiles } from '../services/api';
+import { downloadFiles, fetchFiles, toUserErrorMessage } from '../services/api';
 import { formatFileSize } from '../utils/format';
 import { formatProvinceName } from '../utils/provinces';
 import type { RawFileInfo } from '../types';
@@ -13,8 +13,8 @@ export class DownloadModalView {
   private yearSelect = document.getElementById('download-year-select') as HTMLSelectElement;
   private searchInput = document.getElementById('download-file-search') as HTMLInputElement;
   private toggleAllBtn = document.getElementById('download-toggle-all') as HTMLButtonElement;
-  private errorBox = document.getElementById('download-error')!;
-  private errorText = document.getElementById('download-error-text')!;
+  private errorBox = document.getElementById('download-error');
+  private errorText = document.getElementById('download-error-text');
   private listEl = document.getElementById('download-list')!;
   private summaryEl = document.getElementById('download-summary')!;
   private submitBtn = document.getElementById('download-submit-btn') as HTMLButtonElement;
@@ -91,10 +91,12 @@ export class DownloadModalView {
   }
 
   private setError(msg: string | null): void {
+    if (!this.errorBox || !this.errorText) return;
     if (msg) {
       this.errorText.textContent = msg;
       this.errorBox.hidden = false;
     } else {
+      this.errorText.textContent = '';
       this.errorBox.hidden = true;
     }
   }
@@ -120,7 +122,7 @@ export class DownloadModalView {
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       console.error('[DownloadModal] Dosyalar alınırken hata:', err);
-      this.setError(err instanceof Error ? err.message : 'Dosyalar alınırken bir sorun oluştu.');
+      this.setError(toUserErrorMessage(err, 'files'));
     } finally {
       if (!controller.signal.aborted) {
         this.loading = false;
@@ -187,7 +189,7 @@ export class DownloadModalView {
       await downloadFiles(year, Array.from(this.selectedIds));
     } catch (err) {
       console.error('[DownloadModal] İndirme hatası:', err);
-      this.setError(err instanceof Error ? err.message : 'İndirme sırasında bir sorun oluştu.');
+      this.setError(toUserErrorMessage(err, 'download'));
     } finally {
       this.downloading = false;
       this.submitBtn.removeAttribute('aria-disabled');

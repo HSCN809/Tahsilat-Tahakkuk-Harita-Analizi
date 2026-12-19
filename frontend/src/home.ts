@@ -1,5 +1,5 @@
 import './home.css';
-import { fetchConfig, fetchData } from './services/api';
+import { fetchConfig, fetchData, toUserErrorMessage } from './services/api';
 import { formatCurrency, formatDate, formatPercent, getRatioTone } from './utils/format';
 import { REGIONS, findRegionForProvince, formatProvinceName, normalizeProvinceName } from './utils/provinces';
 import { getCategorySummaryMeta } from './utils/categories';
@@ -28,6 +28,25 @@ function readInitialData(): BootstrapResponse | null {
     console.error('[home] initial-data parse edilemedi:', err);
     return null;
   }
+}
+
+function ensureSummaryParagraph(
+  id: string,
+  className: string,
+  anchor: HTMLElement | null,
+  position: 'before' | 'after',
+  hidden = false
+): HTMLElement | null {
+  const existing = document.getElementById(id);
+  if (existing) return existing;
+  if (!anchor) return null;
+  const el = document.createElement('p');
+  el.id = id;
+  el.className = className;
+  el.hidden = hidden;
+  if (position === 'before') anchor.before(el);
+  else anchor.after(el);
+  return el;
 }
 
 const initial = readInitialData();
@@ -83,19 +102,22 @@ function initHome(bootstrap: BootstrapResponse): void {
   const categorySearch = document.getElementById('category-search') as HTMLInputElement;
   const categoryListbox = document.getElementById('category-listbox')!;
 
-  const errorBanner = document.getElementById('error-banner')!;
-  const errorText = document.getElementById('error-banner-text')!;
-  const errorClose = document.getElementById('error-banner-close')!;
+  const errorBanner = document.getElementById('error-banner');
+  const errorText = document.getElementById('error-banner-text');
+  const errorClose = document.getElementById('error-banner-close');
 
   const statsStrip = document.getElementById('stats-cards')!;
   const statAccrual = document.getElementById('stat-accrual-val')!;
   const statCollection = document.getElementById('stat-collection-val')!;
   const statRatio = document.getElementById('stat-ratio-val')!;
-  const summaryHeading = document.getElementById('home-summary-heading')!;
-  const summaryDesc = document.getElementById('summary-desc')!;
-  const summaryText = document.getElementById('summary-text')!;
-  const summaryNote = document.getElementById('summary-note')!;
-  const summaryMeta = document.getElementById('summary-meta')!;
+  const summaryHeading = document.getElementById('home-summary-heading');
+  const summaryText = document.getElementById('summary-text');
+  const hadSsrSummaryParts =
+    document.getElementById('summary-desc') !== null &&
+    document.getElementById('summary-note') !== null;
+  const summaryDesc = ensureSummaryParagraph('summary-desc', 'summary-desc', summaryText, 'before');
+  const summaryNote = ensureSummaryParagraph('summary-note', 'summary-note', summaryText, 'after', true);
+  const summaryMeta = document.getElementById('summary-meta');
   const openDownloadBtn = document.getElementById('open-download-btn')!;
 
   const downloadModal = new DownloadModalView();
@@ -139,10 +161,12 @@ function initHome(bootstrap: BootstrapResponse): void {
   });
 
   function showError(msg: string | null): void {
+    if (!errorBanner || !errorText) return;
     if (msg) {
       errorText.textContent = msg;
       errorBanner.hidden = false;
     } else {
+      errorText.textContent = '';
       errorBanner.hidden = true;
     }
   }
@@ -258,18 +282,22 @@ function initHome(bootstrap: BootstrapResponse): void {
     mobileSummary.textContent = `${selectedYear} ${selectedMonth} · ${
       selectedRegion === 'Tüm Ülke' ? catName : `${selectedRegion} · ${catName}`
     }`;
-    summaryHeading.textContent = catMeta.heading;
-    summaryDesc.textContent = catMeta.description;
+    if (summaryHeading) summaryHeading.textContent = catMeta.heading;
+    if (summaryDesc) summaryDesc.textContent = catMeta.description;
 
     const shortPeriod =
       selectedMonth === 'Ocak' ? `Ocak ${selectedYear}` : `Ocak–${selectedMonth} ${selectedYear}`;
     const updatedText = currentConfig.updated_on ? ` · Güncelleme: ${formatDate(currentConfig.updated_on)}` : '';
 
     if (filtered.length === 0) {
-      summaryText.textContent = 'Bu filtrede kayıt bulunamadı.';
-      summaryNote.textContent = '';
-      summaryNote.hidden = true;
-      summaryMeta.textContent = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${catMeta.title} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
+      if (summaryText) summaryText.textContent = 'Bu filtrede kayıt bulunamadı.';
+      if (summaryNote) {
+        summaryNote.textContent = '';
+        summaryNote.hidden = true;
+      }
+      if (summaryMeta) {
+        summaryMeta.textContent = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${catMeta.title} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
+      }
       return;
     }
 
@@ -341,40 +369,49 @@ function initHome(bootstrap: BootstrapResponse): void {
       note = `Eksi değer notu: Bu kalemde ${formatNegCount(negAcc)} tahakkuk eksi (negatif) değerdedir. Önceki dönem tahakkuklarının düzeltme veya terkin yoluyla iptal edilmesi dönem içi yeni tahakkuku aştığında net tahakkuk eksiye düşer.`;
     }
 
-    summaryText.textContent = text;
-    summaryNote.textContent = note;
-    summaryNote.hidden = note === '';
-    summaryMeta.textContent = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${catMeta.title} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
+    if (summaryText) summaryText.textContent = text;
+    if (summaryNote) {
+      summaryNote.textContent = note;
+      summaryNote.hidden = note === '';
+    }
+    if (summaryMeta) {
+      summaryMeta.textContent = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${catMeta.title} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
+    }
   }
 
   function renderAll(): void {
-    const filtered = getFilteredRecords();
-    renderSummaryAndStats(filtered);
-    mapView.update({
-      records: filtered,
-      mapType,
-      selectedRegion,
-      selectedProvinces,
-      compareMode,
-    });
-    inspectorView.update({
-      selectedProvinces,
-      allRecords: currentData.data,
-      nationalRatio: currentData.summary.overall_ratio,
-      totalSelectableCount: filtered.length,
-      compareMode,
-    });
-    ledgerView.update({
-      records: filtered,
-      nationalCollection: currentData.summary.total_collection,
-      selectedYear,
-      selectedMonth,
-      categoryName: getActiveCategoryName(),
-      selectedRegion,
-      selectedProvinces,
-      sortColumn,
-      sortDirection,
-    });
+    try {
+      const filtered = getFilteredRecords();
+      renderSummaryAndStats(filtered);
+      mapView.update({
+        records: filtered,
+        mapType,
+        selectedRegion,
+        selectedProvinces,
+        compareMode,
+      });
+      inspectorView.update({
+        selectedProvinces,
+        allRecords: currentData.data,
+        nationalRatio: currentData.summary.overall_ratio,
+        totalSelectableCount: filtered.length,
+        compareMode,
+      });
+      ledgerView.update({
+        records: filtered,
+        nationalCollection: currentData.summary.total_collection,
+        selectedYear,
+        selectedMonth,
+        categoryName: getActiveCategoryName(),
+        selectedRegion,
+        selectedProvinces,
+        sortColumn,
+        sortDirection,
+      });
+    } catch (err) {
+      console.error('[home] ekran güncellenirken hata:', err);
+      showError(toUserErrorMessage(err, 'render'));
+    }
   }
 
   async function loadData(year: number, category: string, month: string): Promise<void> {
@@ -391,18 +428,21 @@ function initHome(bootstrap: BootstrapResponse): void {
     const controller = new AbortController();
     requestAbort = controller;
 
+    let res: DataResponse;
     try {
-      const res = await fetchData(year, category, month, controller.signal);
-      if (controller.signal.aborted) return;
-      dataCache.set(key, res);
-      currentData = res;
-      showError(null);
-      renderAll();
+      res = await fetchData(year, category, month, controller.signal);
     } catch (err) {
       if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
       console.error('[home] veri alınamadı:', err);
-      showError(err instanceof Error ? err.message : 'Veriler alınırken bir sorun oluştu.');
+      showError(toUserErrorMessage(err, 'data'));
+      return;
     }
+
+    if (controller.signal.aborted) return;
+    dataCache.set(key, res);
+    currentData = res;
+    showError(null);
+    renderAll();
   }
 
   async function handleYearChange(newYear: number): Promise<void> {
@@ -418,7 +458,8 @@ function initHome(bootstrap: BootstrapResponse): void {
         configCache.set(newYear, cfg);
       } catch (err) {
         if (controller.signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) return;
-        showError(err instanceof Error ? err.message : 'Yıl yapılandırması alınamadı.');
+        console.error('[home] yıl seçenekleri alınamadı:', err);
+        showError(toUserErrorMessage(err, 'config'));
         return;
       }
     }
@@ -501,7 +542,7 @@ function initHome(bootstrap: BootstrapResponse): void {
 
   // Other controls
   openDownloadBtn.addEventListener('click', () => downloadModal.open(selectedYear));
-  errorClose.addEventListener('click', () => showError(null));
+  errorClose?.addEventListener('click', () => showError(null));
 
   mobileToggle.addEventListener('click', () => {
     if (mobileFiltersOpen) closeCategoryMenu(false);
@@ -545,5 +586,7 @@ function initHome(bootstrap: BootstrapResponse): void {
   // Hydrate initial interactive state (e.g., if URL has /#amasya)
   if (selectedProvinces.length > 0) {
     renderAll();
+  } else if (!hadSsrSummaryParts) {
+    renderSummaryAndStats(getFilteredRecords());
   }
 }
