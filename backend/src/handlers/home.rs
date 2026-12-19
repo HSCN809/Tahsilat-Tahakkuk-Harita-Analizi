@@ -805,7 +805,6 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
                 </button>
               </div>
               <div class="map-controls">
-                <button type="button" id="map-compare-btn" aria-pressed="false" class="compare-btn">Karşılaştır</button>
                 <div role="group" aria-label="Harita metrik seçimi" class="metric-tabs">
                   <button type="button" data-map-type="tahakkuk" aria-pressed="false" class="metric-tab">Tahakkuk</button>
                   <button type="button" data-map-type="tahsilat" aria-pressed="true" class="metric-tab is-active">Tahsilat</button>

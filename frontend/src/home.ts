@@ -128,7 +128,6 @@ function initHome(bootstrap: BootstrapResponse): void {
       renderAll();
     },
     onSelectProvince: (slug, multi) => toggleProvince(slug, multi),
-    onToggleCompareMode: () => toggleCompareMode(),
     onClearProvinces: () => {
       selectedProvinces = [];
       renderAll();

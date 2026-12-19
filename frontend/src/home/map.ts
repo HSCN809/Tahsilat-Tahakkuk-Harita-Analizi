@@ -1,7 +1,7 @@
 import { formatCurrency, formatPercent, getRatioTone } from '../utils/format';
 import { REGIONS, formatProvinceName, normalizeProvinceName } from '../utils/provinces';
 import type { MapType, ProvinceRecord } from '../types';
-import { ICON_CHECK, escapeHtml } from './icons';
+import { escapeHtml } from './icons';
 
 const DEFAULT_VIEWBOX = '2 11 797 338';
 const EPS = 1e-6;
@@ -34,7 +34,6 @@ export interface MapState {
 export interface MapCallbacks {
   onMapTypeChange: (type: MapType) => void;
   onSelectProvince: (slug: string, multi: boolean) => void;
-  onToggleCompareMode: () => void;
   onClearProvinces: () => void;
 }
 
@@ -48,7 +47,6 @@ export class MapView {
   private badge = document.getElementById('map-selection-badge')!;
   private badgeSr = document.getElementById('map-selection-sr')!;
   private badgeText = document.getElementById('map-selection-text')!;
-  private compareBtn = document.getElementById('map-compare-btn')!;
   private hint = document.getElementById('map-interaction-hint')!;
   private mobileSelect = document.getElementById('map-mobile-province-select') as HTMLSelectElement;
   private mobileLabel = document.getElementById('map-mobile-picker-label')!;
@@ -198,7 +196,6 @@ export class MapView {
     });
 
     this.badge.addEventListener('click', () => this.callbacks.onClearProvinces());
-    this.compareBtn.addEventListener('click', () => this.callbacks.onToggleCompareMode());
 
     for (const btn of this.metricButtons) {
       btn.addEventListener('click', () => {
@@ -390,9 +387,7 @@ export class MapView {
       }
     }
 
-    // Compare button & hint
-    this.compareBtn.setAttribute('aria-pressed', String(state.compareMode));
-    this.compareBtn.innerHTML = state.compareMode ? `${ICON_CHECK('icon-14')}<span>Karşılaştır</span>` : 'Karşılaştır';
+    // Interaction hint
     this.hint.textContent = state.compareMode
       ? 'Karşılaştırma modu açık. Seçtiğiniz her il kıyaslamaya eklenir veya çıkarılır.'
       : 'Bir ilin detaylarını sabitlemek için seçin.';
