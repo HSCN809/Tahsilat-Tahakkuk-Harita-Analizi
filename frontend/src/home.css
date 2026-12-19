@@ -1404,7 +1404,7 @@ button, input, select {
 /* Ledger Table */
 .ledger-deferred {
   content-visibility: auto;
-  contain-intrinsic-size: auto none auto 2800px;
+  contain-intrinsic-size: auto none auto 680px;
 }
 
 .ledger-card {
@@ -1480,7 +1480,9 @@ button, input, select {
 }
 
 .ledger-scroll {
-  overflow-x: auto;
+  max-height: clamp(24rem, 62vh, 38rem);
+  overflow: auto;
+  scrollbar-gutter: stable;
   border: 1px solid var(--border-card);
   border-radius: 2px;
 }
@@ -1503,6 +1505,14 @@ button, input, select {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.ledger-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-control);
+  box-shadow: inset 0 -1px 0 var(--ink-primary);
 }
 
 .th-rank {
