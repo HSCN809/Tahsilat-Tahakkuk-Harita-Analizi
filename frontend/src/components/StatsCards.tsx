@@ -61,7 +61,7 @@ const StatsCardsComponent: React.FC<StatsCardsProps> = ({
             className={`group text-left px-5 py-3.5 transition-colors duration-150 hover:bg-[#FCFBF8] cursor-pointer flex items-baseline justify-between gap-4 ${item.accentTopClass}`}
           >
             <span className="block min-w-0">
-              <span className="block text-[0.6875rem] font-bold uppercase tracking-[0.06em] text-[#525A63]">
+              <span className="block text-xs font-bold uppercase tracking-[0.06em] text-[#525A63]">
                 {item.label}
               </span>
               <span className={`mt-1 block text-2xl font-bold tracking-[-0.02em] tabular-nums ${item.valueClass ?? 'text-[#1E242B]'}`}>
@@ -73,7 +73,7 @@ const StatsCardsComponent: React.FC<StatsCardsProps> = ({
               </span>
             </span>
             <span
-              className={`text-[0.6875rem] font-semibold transition-opacity duration-150 inline-flex items-center gap-1 shrink-0 ${
+              className={`text-xs font-semibold transition-opacity duration-150 inline-flex items-center gap-1 shrink-0 ${
                 isActive
                   ? 'text-[#1E242B] opacity-100'
                   : 'text-[#525A63] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'

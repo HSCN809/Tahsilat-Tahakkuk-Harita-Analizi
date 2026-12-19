@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { MapPin, X } from 'lucide-react';
+import { Check, MapPin, X } from 'lucide-react';
 import { formatCurrency, formatPercent, getRatioTone } from '../utils/format';
 import { REGIONS, findRegionForProvince, formatProvinceName, normalizeProvinceName } from '../utils/provinces';
 import type { ProvinceRecord } from '../types';
@@ -9,9 +9,11 @@ interface ProvinceInspectorProps {
   allRecords: ProvinceRecord[];
   nationalRatio: number | null;
   totalSelectableCount: number;
+  compareMode: boolean;
   loading: boolean;
   onRemoveProvince: (normalized: string) => void;
   onSelectAllProvinces: () => void;
+  onToggleCompareMode: () => void;
   onClearProvinces: () => void;
 }
 
@@ -45,9 +47,11 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
   allRecords,
   nationalRatio,
   totalSelectableCount,
+  compareMode,
   loading,
   onRemoveProvince,
   onSelectAllProvinces,
+  onToggleCompareMode,
   onClearProvinces,
 }) => {
   const { recordMap, nationalRankMap, nationalTotal, regionStatsMap } = useMemo(() => {
@@ -126,9 +130,45 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
 
   const allSelected = totalSelectableCount > 0 && inspections.length >= totalSelectableCount;
 
+  const compareGuidance = (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-[#525A63] leading-relaxed">
+        {compareMode ? (
+          'Karşılaştırma modu açık: dokunduğunuz her il kıyaslamaya eklenir veya çıkarılır.'
+        ) : (
+          <>
+            <span className="desktop-pointer-only">
+              Çoklu il kıyaslaması için Karşılaştır modunu açın veya{' '}
+              <kbd className="px-1 py-0.5 text-xs font-semibold bg-[#F3EFE6] border border-[#D9D4C9] rounded-[2px] text-[#1E242B]">
+                Ctrl
+              </kbd>{' '}
+              + tıklama yapın.
+            </span>
+            <span className="touch-only">
+              Çoklu il kıyaslaması için Karşılaştır modunu açın.
+            </span>
+          </>
+        )}
+      </p>
+      <button
+        type="button"
+        aria-pressed={compareMode}
+        onClick={onToggleCompareMode}
+        className={`min-h-7 px-2.5 py-1 text-xs font-semibold rounded-[3px] border shrink-0 inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer ${
+          compareMode
+            ? 'bg-[#9E2A2B] text-white border-[#9E2A2B] hover:bg-[#822021]'
+            : 'bg-[#FAF9F6] text-[#1E242B] border-[#857E72] hover:bg-[#EFECE4]'
+        }`}
+      >
+        {compareMode && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+        <span>{compareMode ? 'Karşılaştırma Açık' : 'Karşılaştır'}</span>
+      </button>
+    </div>
+  );
+
   if (loading) {
     return (
-      <section aria-busy="true" className="bg-white border border-[#D9D4C9] rounded-[4px] p-5 flex flex-col gap-3">
+      <section aria-busy="true" className="bg-white border border-[#D9D4C9] rounded-[4px] p-4 sm:p-5 flex flex-col gap-3">
         <progress aria-label="İl verileri yükleniyor" className="sr-only" />
         <div className="h-5 w-40 bg-[#EFECE4] rounded-[2px] motion-safe:animate-pulse" />
         <div className="h-16 bg-[#EFECE4] rounded-[2px] motion-safe:animate-pulse" />
@@ -140,7 +180,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
   if (inspections.length === 0) {
     return (
       <section
-        className="@container bg-white border border-[#D9D4C9] rounded-[4px] p-5 flex flex-col gap-3"
+        className="@container bg-white border border-[#D9D4C9] rounded-[4px] p-4 sm:p-5 flex flex-col gap-3"
       >
         <div className="flex items-center justify-between gap-2 border-b border-[#1E242B] pb-2.5">
           <div className="flex items-center gap-2">
@@ -151,18 +191,15 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
             type="button"
             onClick={onSelectAllProvinces}
             disabled={totalSelectableCount === 0}
-            className="px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+            className="min-h-7 px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Hepsini Seç
           </button>
         </div>
         <p className="text-xs text-[#525A63] leading-relaxed">
-          Tekil inceleme için haritadan veya aşağıdaki il kütüğünden bir il seçin. Çoklu il kıyaslaması için{' '}
-          <kbd className="px-1 py-0.5 text-[0.6875rem] font-semibold bg-[#F3EFE6] border border-[#D9D4C9] rounded-[2px] text-[#1E242B]">
-            Ctrl
-          </kbd>{' '}
-          + tıklama yapın.
+          Tekil inceleme için haritadan veya aşağıdaki il kütüğünden bir il seçin.
         </p>
+        {compareGuidance}
       </section>
     );
   }
@@ -185,7 +222,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
 
     return (
       <section
-        className="@container bg-white border border-[#D9D4C9] border-t-2 border-t-[#9E2A2B] rounded-[4px] p-5 flex flex-col gap-3.5 min-h-0 max-h-full overflow-y-auto"
+        className="@container bg-white border border-[#D9D4C9] border-t-2 border-t-[#9E2A2B] rounded-[4px] p-4 sm:p-5 flex flex-col gap-3.5 min-h-0 max-h-full overflow-y-auto"
       >
         <div className="flex items-start justify-between gap-2 border-b border-[#D9D4C9] pb-3">
           <div>
@@ -203,7 +240,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
               type="button"
               onClick={onSelectAllProvinces}
               disabled={allSelected}
-              className="px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-7 px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Hepsini Seç
             </button>
@@ -211,9 +248,9 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
               type="button"
               onClick={() => onRemoveProvince(normalized)}
               aria-label="Sabitlenen ili temizle"
-              className="p-1 text-[#525A63] hover:text-[#1E242B] hover:bg-[#EFECE4] rounded-[2px] transition-colors duration-150 cursor-pointer"
+              className="w-7 h-7 shrink-0 inline-flex items-center justify-center text-[#525A63] hover:text-[#1E242B] hover:bg-[#EFECE4] rounded-[2px] transition-colors duration-150 cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -221,13 +258,13 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
         {/* Tahakkuk ve Tahsilat Satırı */}
         <div className="grid grid-cols-1 @[260px]:grid-cols-2 gap-3 text-xs bg-[#FCFBF8] border border-[#EAE5DA] rounded-[2px] p-3">
           <div>
-            <span className="block text-[0.6875rem] font-semibold text-[#525A63]">Tahakkuk</span>
+            <span className="block text-xs font-semibold text-[#525A63]">Tahakkuk</span>
             <span className="mt-0.5 block text-sm font-bold text-[#1E242B] tabular-nums">
               {formatCurrency(record.accrual)}
             </span>
           </div>
           <div>
-            <span className="block text-[0.6875rem] font-semibold text-[#525A63]">Tahsilat</span>
+            <span className="block text-xs font-semibold text-[#525A63]">Tahsilat</span>
             <span className="mt-0.5 block text-sm font-bold text-[#1E242B] tabular-nums">
               {formatCurrency(record.collection)}
             </span>
@@ -297,20 +334,16 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
           </a>
         )}
 
-        <p className="text-[0.6875rem] text-[#525A63] border-t border-[#EAE5DA] pt-2.5">
-          Kıyaslamak üzere başka bir il eklemek için{' '}
-          <kbd className="px-1 py-0.5 text-[0.625rem] font-semibold bg-[#F3EFE6] border border-[#D9D4C9] rounded-[2px] text-[#1E242B]">
-            Ctrl
-          </kbd>{' '}
-          + tıklama yapın.
-        </p>
+        <div className="border-t border-[#EAE5DA] pt-2.5">
+          {compareGuidance}
+        </div>
       </section>
     );
   }
 
   return (
     <section
-      className="@container bg-white border border-[#D9D4C9] border-t-2 border-t-[#9E2A2B] rounded-[4px] p-5 flex flex-col gap-3.5 min-h-0 max-h-full"
+      className="@container bg-white border border-[#D9D4C9] border-t-2 border-t-[#9E2A2B] rounded-[4px] p-4 sm:p-5 flex flex-col gap-3.5 min-h-0 max-h-full"
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#1E242B] pb-2.5">
         <h2 className="text-base font-bold text-[#1E242B] tabular-nums">
@@ -321,14 +354,14 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
             type="button"
             onClick={onSelectAllProvinces}
             disabled={allSelected}
-            className="px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
+            className="min-h-7 px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Hepsini Seç
           </button>
           <button
             type="button"
             onClick={onClearProvinces}
-            className="px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap"
+            className="min-h-7 px-2.5 py-1 text-xs font-semibold text-[#1E242B] bg-[#FAF9F6] hover:bg-[#EFECE4] border border-[#857E72] rounded-[3px] transition-colors duration-150 cursor-pointer whitespace-nowrap"
           >
             Temizle
           </button>
@@ -350,7 +383,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
                   <span className="block text-sm font-bold text-[#1E242B] leading-tight truncate">
                     {formatProvinceName(item.record.province).toLocaleUpperCase('tr-TR')}
                   </span>
-                  <span className="block text-[0.6875rem] text-[#525A63] mt-0.5 tabular-nums">
+                  <span className="block text-xs text-[#525A63] mt-0.5 tabular-nums">
                     {item.regionName ?? 'Türkiye'}
                     {item.nationalRank ? ` · Oran sırası: Türkiye ${item.nationalRank}` : ''}
                     {item.regionalRank && item.regionalTotal > 0 ? `, bölge ${item.regionalRank}` : ''}
@@ -365,9 +398,9 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
                     type="button"
                     onClick={() => onRemoveProvince(item.normalized)}
                     aria-label={`${formatProvinceName(item.record.province)} ilini kıyaslamadan çıkar`}
-                    className="p-1 text-[#525A63] hover:text-[#1E242B] hover:bg-[#EFECE4] rounded-[2px] transition-colors duration-150 cursor-pointer"
+                    className="w-7 h-7 shrink-0 inline-flex items-center justify-center text-[#525A63] hover:text-[#1E242B] hover:bg-[#EFECE4] rounded-[2px] transition-colors duration-150 cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -430,13 +463,9 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
         })}
       </ul>
 
-      <p className="text-[0.6875rem] text-[#525A63] border-t border-[#EAE5DA] pt-2.5 shrink-0">
-        İl ekleyip çıkarmak için{' '}
-        <kbd className="px-1 py-0.5 text-[0.625rem] font-semibold bg-[#F3EFE6] border border-[#D9D4C9] rounded-[2px] text-[#1E242B]">
-          Ctrl
-        </kbd>{' '}
-        + tıklama yapın.
-      </p>
+      <div className="border-t border-[#EAE5DA] pt-2.5 shrink-0">
+        {compareGuidance}
+      </div>
     </section>
   );
 };

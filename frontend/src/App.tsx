@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import { Download, ChevronDown, Search, AlertTriangle, Check } from 'lucide-react';
+import { Download, ChevronDown, Search, AlertTriangle, Check, SlidersHorizontal } from 'lucide-react';
 import { StatsCards } from './components/StatsCards';
 import { TurkeyMap } from './components/Map';
 import { ProvinceInspector } from './components/ProvinceInspector';
@@ -43,6 +43,8 @@ function App() {
   const [ledgerSortDirection, setLedgerSortDirection] = useState<SortDirection>('desc');
 
   const [downloadModalOpen, setDownloadModalOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
   const [dismissedError, setDismissedError] = useState<string | null>(null);
   const categoryMenuRef = useRef<HTMLDivElement>(null);
   const categoryPopoverRef = useRef<HTMLDivElement>(null);
@@ -205,8 +207,9 @@ function App() {
   };
 
   const handleSelectProvince = useCallback((normalized: string, multi: boolean) => {
+    const isMulti = multi || compareMode;
     setSelectedProvinces((prev) => {
-      if (multi) {
+      if (isMulti) {
         return prev.includes(normalized)
           ? prev.filter((p) => p !== normalized)
           : [...prev, normalized];
@@ -216,6 +219,10 @@ function App() {
       }
       return [normalized];
     });
+  }, [compareMode]);
+
+  const handleToggleCompareMode = useCallback(() => {
+    setCompareMode((prev) => !prev);
   }, []);
 
   const handleRemoveProvince = useCallback((normalized: string) => {
@@ -424,7 +431,48 @@ function App() {
         aria-label="Veri Filtreleri"
         className="bg-white border-b border-[#D9D4C9] sticky top-0 z-30"
       >
-        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-7 py-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+        {/* Mobil Özet + Aç/Kapat Satırı (<64px) */}
+        <div className="sm:hidden px-3 py-2 flex items-center justify-between gap-2 min-h-12">
+          <span className="text-xs font-semibold text-[#1E242B] truncate tabular-nums">
+            {isAppInitializing
+              ? 'Veriler yükleniyor…'
+              : `${selectedYear ?? ''} ${activeMonth} · ${
+                  selectedRegion === 'Tüm Ülke'
+                    ? activeCategoryName
+                    : `${selectedRegion} · ${activeCategoryName}`
+                }`.trim()}
+          </span>
+          <button
+            type="button"
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="filter-controls-panel"
+            onClick={() => {
+              if (mobileFiltersOpen) closeCategoryMenu(false);
+              setMobileFiltersOpen((prev) => !prev);
+            }}
+            className={`inline-flex items-center gap-1.5 min-h-8 px-3 py-1 text-xs font-semibold rounded-[4px] border shrink-0 transition-colors duration-150 cursor-pointer ${
+              mobileFiltersOpen
+                ? 'bg-[#1E242B] text-white border-[#1E242B]'
+                : 'bg-[#FAF9F6] text-[#1E242B] border-[#857E72] hover:bg-[#EFECE4]'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{mobileFiltersOpen ? 'Kapat' : 'Filtreler'}</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 motion-safe:transition-transform motion-safe:duration-150 ${
+                mobileFiltersOpen ? 'rotate-180' : ''
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <div
+          id="filter-controls-panel"
+          className={`max-w-[1440px] w-full mx-auto px-3 sm:px-7 py-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center ${
+            mobileFiltersOpen ? 'grid border-t border-[#EAE5DA] sm:border-t-0' : 'hidden sm:grid'
+          }`}
+        >
           {/* Yıl */}
           <div className="lg:col-span-2 flex items-center gap-2">
             <label htmlFor="year-select" className="w-11 sm:w-auto text-xs font-semibold text-[#525A63] shrink-0">
@@ -520,7 +568,7 @@ function App() {
                   <span id="category-value" className="truncate">{activeCategoryName}</span>
                   <span className="inline-flex items-center gap-1.5 shrink-0">
                     {categories.length > 0 && (
-                      <span className="text-[0.6875rem] font-semibold text-[#525A63] tabular-nums">
+                      <span className="text-xs font-semibold text-[#525A63] tabular-nums">
                         ({categories.length})
                       </span>
                     )}
@@ -660,7 +708,7 @@ function App() {
       </search>
 
       {/* Ana Çalışma Alanı */}
-      <main id="main-content" className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-7 py-5 flex flex-col gap-5">
+      <main id="main-content" className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-7 py-4 sm:py-5 flex flex-col gap-4 sm:gap-5">
         {error && (
           <div
             role="alert"
@@ -692,7 +740,7 @@ function App() {
         <section
           aria-labelledby="home-summary-heading"
           aria-busy={isDataLoading}
-          className="bg-white border border-[#D9D4C9] rounded-[4px] px-5 py-3.5"
+          className="bg-white border border-[#D9D4C9] rounded-[4px] px-4 sm:px-5 py-3.5"
         >
           <h2
             id="home-summary-heading"
@@ -724,9 +772,11 @@ function App() {
               mapType={mapType}
               selectedRegion={selectedRegion}
               selectedProvinces={selectedProvinces}
+              compareMode={compareMode}
               loading={isDataLoading}
               onMapTypeChange={setMapType}
               onSelectProvince={handleSelectProvince}
+              onToggleCompareMode={handleToggleCompareMode}
               onClearProvinces={handleClearProvinces}
             />
           </div>
@@ -738,9 +788,11 @@ function App() {
                 allRecords={records}
                 nationalRatio={summary?.overall_ratio ?? null}
                 totalSelectableCount={visibleProvinceIds.length}
+                compareMode={compareMode}
                 loading={isDataLoading}
                 onRemoveProvince={handleRemoveProvince}
                 onSelectAllProvinces={handleSelectAllProvinces}
+                onToggleCompareMode={handleToggleCompareMode}
                 onClearProvinces={handleClearProvinces}
               />
             </div>
@@ -811,14 +863,14 @@ function App() {
             >
               Türkiye Vergi Atlası Hakkında ve Metodoloji
             </h2>
-            <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#525A63] shrink-0">
+            <span className="text-xs font-bold uppercase tracking-[0.06em] text-[#525A63] shrink-0">
               2004–2026 · 81 İl
             </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#EAE5DA]">
             <div className="p-5 space-y-1.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1E242B]">
+              <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#1E242B]">
                 Veri Kaynağı ve Kapsam
               </h3>
               <p className="text-[13px] leading-relaxed text-[#525A63]">
@@ -833,7 +885,7 @@ function App() {
             </div>
 
             <div className="p-5 space-y-1.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1E242B]">
+              <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#1E242B]">
                 Tahakkuk, Tahsilat ve Oran
               </h3>
               <p className="text-[13px] leading-relaxed text-[#525A63]">
@@ -844,7 +896,7 @@ function App() {
             </div>
 
             <div className="p-5 space-y-1.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1E242B]">
+              <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#1E242B]">
                 Analiz ve Kullanım
               </h3>
               <p className="text-[13px] leading-relaxed text-[#525A63]">
@@ -856,7 +908,7 @@ function App() {
           </div>
 
           <div className="p-5 space-y-1.5 border-t border-[#EAE5DA]">
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1E242B]">
+            <h3 className="text-xs font-bold uppercase tracking-[0.06em] text-[#1E242B]">
               Hazırlayan ve İletişim
             </h3>
             <p className="text-[13px] leading-relaxed text-[#525A63]">

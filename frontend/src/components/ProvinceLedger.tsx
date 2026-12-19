@@ -99,7 +99,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
     <section
       id="il-kutugu"
       aria-busy={loading}
-      className="ledger-deferred bg-white border border-[#D9D4C9] rounded-[4px] p-5 flex flex-col gap-4"
+      className="ledger-deferred bg-white border border-[#D9D4C9] rounded-[4px] p-3.5 sm:p-5 flex flex-col gap-4"
     >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-[#1E242B] pb-3">
         <div>
@@ -143,12 +143,12 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
       </div>
 
       <div tabIndex={0} role="region" aria-labelledby="ledger-caption" className="overflow-x-auto border border-[#D9D4C9] rounded-[2px]">
-        <table className="w-full text-xs sm:text-sm text-left border-collapse tabular-nums">
+        <table className="w-full text-[0.8125rem] sm:text-sm text-left border-collapse tabular-nums">
           <caption id="ledger-caption" className="sr-only">
             İl bazlı tahakkuk, tahsilat, Türkiye tahsilatındaki pay ve tahsilat oranı kütüğü
           </caption>
           <thead className="bg-[#FAF9F6] text-[#525A63] border-b border-[#1E242B]">
-            <tr className="text-[0.6875rem] font-bold uppercase tracking-[0.04em]">
+            <tr className="text-xs font-bold uppercase tracking-[0.04em]">
               <th scope="col" className="py-2.5 px-2 sm:px-3 text-center w-10 sm:w-14">Sıra</th>
               <th
                 scope="col"
@@ -258,7 +258,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
                             e.stopPropagation();
                             onSelectProvince(normalized, e.ctrlKey || e.metaKey);
                           }}
-                          className={`w-6 h-6 shrink-0 inline-flex items-center justify-center rounded-[2px] border transition-colors duration-150 cursor-pointer ${
+                          className={`w-7 h-7 shrink-0 inline-flex items-center justify-center rounded-[2px] border transition-colors duration-150 cursor-pointer ${
                             isSelected
                               ? 'bg-[#9E2A2B] border-[#9E2A2B] text-white'
                               : 'bg-[#FAF9F6] border-[#C8C1B4] text-transparent hover:border-[#1E242B]'
@@ -278,7 +278,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
                           <span>{displayName.toLocaleUpperCase('tr-TR')}</span>
                         )}
                       </div>
-                      <span className="mt-0.5 pl-8 block sm:hidden text-[0.6875rem] font-normal text-[#525A63]">
+                      <span className="mt-0.5 pl-9 block sm:hidden text-xs font-normal text-[#525A63]">
                         Tahakkuk: <span className="whitespace-nowrap">{formatCurrency(record.accrual)}</span>
                       </span>
                     </td>

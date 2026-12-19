@@ -219,3 +219,17 @@
     color: var(--accent-crimson);
   }
 }
+
+.touch-only {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .desktop-pointer-only {
+    display: none;
+  }
+
+  .touch-only {
+    display: inline;
+  }
+}

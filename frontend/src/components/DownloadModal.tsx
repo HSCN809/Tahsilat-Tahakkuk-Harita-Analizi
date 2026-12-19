@@ -175,7 +175,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="download-year-select"
-            className="text-[0.6875rem] font-bold text-[#525A63] uppercase tracking-[0.05em]"
+            className="text-xs font-bold text-[#525A63] uppercase tracking-[0.05em]"
           >
             Veri Yılı
           </label>
@@ -279,7 +279,7 @@ export const DownloadModal: React.FC<DownloadModalProps> = ({
                           className={`w-4 h-4 flex-shrink-0 ${checked ? 'text-[#9E2A2B]' : 'text-[#525A63]'}`}
                         />
                         <span className="truncate flex-1">{prettifyFileId(file.id)}</span>
-                        <span className="text-[0.6875rem] text-[#525A63] tabular-nums flex-shrink-0">
+                        <span className="text-xs text-[#525A63] tabular-nums flex-shrink-0">
                           {formatFileSize(file.size)}
                         </span>
                       </label>

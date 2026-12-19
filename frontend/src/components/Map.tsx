@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useRef, useCallback, useEffect } from 'react';
 import { geoMercator, geoPath } from 'd3-geo';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { formatCurrency, formatPercent, getRatioTone } from '../utils/format';
 import { REGIONS, formatProvinceName, normalizeProvinceName } from '../utils/provinces';
 import type { ProvinceRecord, TurkeyGeoJSON, MapType } from '../types';
@@ -11,11 +11,15 @@ interface TurkeyMapProps {
   mapType: MapType;
   selectedRegion: string;
   selectedProvinces: string[];
+  compareMode: boolean;
   loading?: boolean;
   onMapTypeChange: (type: MapType) => void;
   onSelectProvince: (normalizedProvince: string, multi: boolean) => void;
+  onToggleCompareMode: () => void;
   onClearProvinces: () => void;
 }
+
+const trCollator = new Intl.Collator('tr-TR', { sensitivity: 'base' });
 
 const interpolateColor = (
   color1: [number, number, number],
@@ -40,9 +44,11 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
   mapType,
   selectedRegion,
   selectedProvinces,
+  compareMode,
   loading = false,
   onMapTypeChange,
   onSelectProvince,
+  onToggleCompareMode,
   onClearProvinces,
 }) => {
   const [tooltip, setTooltip] = useState<{
@@ -190,6 +196,19 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
 
   const selectedSet = useMemo(() => new Set(selectedProvinces), [selectedProvinces]);
 
+  const sortedProvinceOptions = useMemo(() => {
+    return records
+      .map((r) => {
+        const normalized = normalizeProvinceName(r.province);
+        return {
+          normalized,
+          displayName: formatProvinceName(r.province),
+          isSelected: selectedSet.has(normalized),
+        };
+      })
+      .toSorted((a, b) => trCollator.compare(a.displayName, b.displayName));
+  }, [records, selectedSet]);
+
   const selectionBadgeLabel = useMemo(() => {
     if (selectedProvinces.length === 0) return null;
     if (selectedProvinces.length === 1) {
@@ -208,7 +227,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
 
   return (
     <section
-      className="bg-white border border-[#D9D4C9] rounded-[4px] p-5 flex flex-col gap-3.5"
+      className="bg-white border border-[#D9D4C9] rounded-[4px] p-3.5 sm:p-5 flex flex-col gap-3.5"
     >
       {/* Harita Başlığı ve Gösterim Tipi Sekmeleri */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1E242B] pb-3">
@@ -220,7 +239,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
             <button
               type="button"
               onClick={onClearProvinces}
-              className="inline-flex items-center gap-1.5 min-h-6 px-2.5 py-0.5 text-xs font-semibold bg-[#F9EDED] text-[#9E2A2B] border border-[#E6C5C5] rounded-[2px] hover:bg-[#F3DCDC] transition-colors duration-150 cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-7 px-2.5 py-0.5 text-xs font-semibold bg-[#F9EDED] text-[#9E2A2B] border border-[#E6C5C5] rounded-[2px] hover:bg-[#F3DCDC] transition-colors duration-150 cursor-pointer"
             >
               <span className="sr-only">
                 {selectedProvinces.length > 1 ? 'Tüm seçimleri temizle: ' : 'Seçili ili kaldır: '}
@@ -231,35 +250,53 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
           )}
         </div>
 
-        <div
-          role="group"
-          aria-label="Harita metrik seçimi"
-          className="inline-flex border border-[#857E72] rounded-[3px] overflow-hidden bg-[#FAF9F6]"
-        >
-          {mapTabs.map((tab) => {
-            const active = mapType === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onMapTypeChange(tab.id)}
-                className={`px-3 py-1.5 text-xs font-semibold transition-colors duration-150 cursor-pointer border-r last:border-r-0 border-[#D9D4C9] ${
-                  active
-                    ? 'bg-[#1E242B] text-white'
-                    : 'text-[#525A63] hover:text-[#1E242B] hover:bg-[#EFECE4]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={compareMode}
+            onClick={onToggleCompareMode}
+            className={`inline-flex items-center gap-1.5 min-h-8 px-2.5 py-1 text-xs font-semibold rounded-[3px] border transition-colors duration-150 cursor-pointer ${
+              compareMode
+                ? 'bg-[#9E2A2B] text-white border-[#9E2A2B] hover:bg-[#822021]'
+                : 'bg-[#FAF9F6] text-[#1E242B] border-[#857E72] hover:bg-[#EFECE4]'
+            }`}
+          >
+            {compareMode && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+            <span>Karşılaştır</span>
+          </button>
+
+          <div
+            role="group"
+            aria-label="Harita metrik seçimi"
+            className="inline-flex border border-[#857E72] rounded-[3px] overflow-hidden bg-[#FAF9F6]"
+          >
+            {mapTabs.map((tab) => {
+              const active = mapType === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onMapTypeChange(tab.id)}
+                  className={`min-h-8 px-3 py-1 text-xs font-semibold transition-colors duration-150 cursor-pointer border-r last:border-r-0 border-[#D9D4C9] ${
+                    active
+                      ? 'bg-[#1E242B] text-white'
+                      : 'text-[#525A63] hover:text-[#1E242B] hover:bg-[#EFECE4]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Harita Tuvali */}
       <p id="map-interaction-hint" className="sr-only">
-        Bir ilin detaylarını sabitlemek için seçin.
+        {compareMode
+          ? 'Karşılaştırma modu açık. Seçtiğiniz her il kıyaslamaya eklenir veya çıkarılır.'
+          : 'Bir ilin detaylarını sabitlemek için seçin.'}
       </p>
       <div
         ref={containerRef}
@@ -379,9 +416,8 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
                       }
                     }}
                     onFocus={(e: React.FocusEvent<SVGPathElement>) => {
-                      if (e.currentTarget.matches(':focus-visible')) {
-                        setFocusedKeyboardProvince(normalized);
-                      }
+                      if (!e.currentTarget.matches(':focus-visible')) return;
+                      setFocusedKeyboardProvince(normalized);
                       const bounds = getCachedBounds();
                       if (!bounds) return;
                       const pathRect = e.currentTarget.getBoundingClientRect();
@@ -397,7 +433,8 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
                       setFocusedKeyboardProvince(null);
                       setTooltip(null);
                     }}
-                    onMouseMove={(e: React.MouseEvent<SVGPathElement>) => {
+                    onPointerMove={(e: React.PointerEvent<SVGPathElement>) => {
+                      if (e.pointerType !== 'mouse') return;
                       const bounds = getCachedBounds();
                       const x = e.clientX - (bounds?.left || 0);
                       const y = e.clientY - (bounds?.top || 0);
@@ -407,7 +444,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
                       const alignTop = y > containerHeight / 2;
                       setTooltip({ x, y, name, record, alignLeft, alignTop });
                     }}
-                    onMouseLeave={() => {
+                    onPointerLeave={() => {
                       invalidateBounds();
                       setTooltip(null);
                     }}
@@ -466,6 +503,33 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
         )}
       </div>
 
+      {/* Mobil Küçük İl Hızlı Seçici */}
+      <div className="flex items-center gap-2 md:hidden">
+        <label htmlFor="map-mobile-province-select" className="sr-only">
+          {compareMode ? 'Kıyaslamaya il ekle veya çıkar' : 'Haritada il seç'}
+        </label>
+        <select
+          id="map-mobile-province-select"
+          value=""
+          onChange={(e) => {
+            if (e.target.value) {
+              onSelectProvince(e.target.value, compareMode);
+            }
+          }}
+          disabled={sortedProvinceOptions.length === 0}
+          className="archival-select flex-1 min-h-10 bg-[#FAF9F6] border border-[#857E72] hover:border-[#1E242B] rounded-[4px] px-3 py-1.5 text-base font-semibold text-[#1E242B] focus:border-[#9E2A2B] transition-colors duration-150 cursor-pointer disabled:opacity-40"
+        >
+          <option value="" disabled>
+            {compareMode ? 'Kıyaslamaya il ekle / çıkar…' : 'Küçük iller için listeden seç…'}
+          </option>
+          {sortedProvinceOptions.map((opt) => (
+            <option key={opt.normalized} value={opt.normalized}>
+              {opt.isSelected ? `✓ ${opt.displayName}` : opt.displayName}
+            </option>
+          ))}
+        </select>
+      </div>
+
       {/* Alt Renk Ölçeği Lejantı */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5 text-xs">
         <span className="font-semibold text-[#525A63]">
@@ -477,7 +541,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
         </span>
 
         <div className="flex items-center gap-2.5 flex-1 max-w-md">
-          <span className="text-[0.6875rem] font-semibold text-[#525A63] tabular-nums shrink-0">
+          <span className="text-xs font-semibold text-[#525A63] tabular-nums shrink-0">
             {mapType === 'ratio' ? '%0' : '0 ₺'}
           </span>
           <div
@@ -487,9 +551,9 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
             }}
           />
           {mapType === 'ratio' ? (
-            <span className="text-[0.6875rem] font-semibold text-[#525A63] tabular-nums shrink-0">%100</span>
+            <span className="text-xs font-semibold text-[#525A63] tabular-nums shrink-0">%100</span>
           ) : (
-            <span className="text-[0.6875rem] font-semibold text-[#525A63] tabular-nums whitespace-nowrap shrink-0">
+            <span className="text-xs font-semibold text-[#525A63] tabular-nums whitespace-nowrap shrink-0">
               {formatCurrency(maxVal)}
             </span>
           )}
