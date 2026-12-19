@@ -53,7 +53,7 @@ fn map_paths() -> &'static [(&'static str, &'static str)] {
     })
 }
 
-fn escape_html(input: &str) -> String {
+pub(crate) fn escape_html(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
         match ch {
@@ -788,7 +788,7 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
           <p id="summary-desc" class="summary-desc">Devletin gelir, harcama, servet ve dış ticaretten topladığı tüm vergilerin toplamını gösterir.</p>
           <p id="summary-text" class="summary-text">{summary_sentence}</p>
           <p id="summary-note" class="summary-note"{note_hidden_attr}>{summary_note_html}</p>
-          <p id="summary-meta" class="summary-meta">Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: {safe_category} · Dönem: {safe_period} (kümülatif){updated_text}</p>
+          <p id="summary-meta" class="summary-meta"><span id="summary-meta-text">Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: {safe_category} · Dönem: {safe_period} (kümülatif){updated_text}</span> · <a href="/metodoloji" class="inline-link">Metodoloji</a></p>
         </div>
       </section>
 
@@ -931,39 +931,13 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
         <h2 id="province-pages-heading" class="panel-card-heading">81 İlin Vergi Sayfası</h2>
         <div class="prov-nav-grid">{region_nav_html}</div>
       </nav>
-
-      <section aria-labelledby="about-methodology-heading" class="panel-card">
-        <div class="panel-card-head-row">
-          <h2 id="about-methodology-heading" class="panel-card-title">Türkiye Vergi Atlası Hakkında ve Metodoloji</h2>
-          <span class="panel-card-meta">2004–2026 · 81 İl</span>
-        </div>
-        <div class="method-grid">
-          <div class="method-cell">
-            <h3 class="method-h3">Veri Kaynağı ve Kapsam</h3>
-            <p class="method-p">Türkiye Vergi Atlası, T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü tarafından yayımlanan genel bütçe gelirlerinin 81 il bazındaki yıllık ve aylık istatistiklerini interaktif harita ve karşılaştırmalı tablolarla sunar. Aylık rakamlar kümülatiftir: &quot;Kasım&quot; seçimi, yılbaşından kasım sonuna kadarki toplamı gösterir. Vergi Gelirleri ile Genel Bütçe Gelirleri farklıdır; Genel Bütçe Gelirleri vergi dışındaki gelirleri de içerdiğinden iki kalemde il sıralaması değişebilir.</p>
-          </div>
-          <div class="method-cell">
-            <h3 class="method-h3">Tahakkuk, Tahsilat ve Oran</h3>
-            <p class="method-p">Tahakkuk, ilgili dönemde kesinleşen vergi alacağını; tahsilat ise fiilen kasaya giren tutarı ifade eder. Tahsilat/tahakkuk oranı, tahsilatın tahakkuka bölünmesiyle yüzde (%) olarak hesaplanır ve il bazında vergi tahsilat performansını gösterir.</p>
-          </div>
-          <div class="method-cell">
-            <h3 class="method-h3">Analiz ve Kullanım</h3>
-            <p class="method-p">Harita üzerinden birden fazla ili sabitleyerek Türkiye ortalamasıyla kıyaslayabilir, vergi kategorilerine göre filtreleme yapabilir ve tam dağılım kütüğünde illeri sıralayabilirsiniz. Ham Excel (.xls) kaynak dosyaları uygulama üst menüsünden indirilebilir.</p>
-          </div>
-        </div>
-        <div class="method-author">
-          <h3 class="method-h3">Hazırlayan ve İletişim</h3>
-          <p class="method-p">Bu siteyi Hüseyin Berat Özen hazırlamıştır. Resmî bir kurum sitesi değildir; fark olması hâlinde Muhasebat Genel Müdürlüğünün yayını esastır. Veri hatası, soru ve önerileriniz için: <a href="mailto:ohuseyinberat@gmail.com" class="inline-link">ohuseyinberat@gmail.com</a></p>
-          <p class="method-p">Bu site çerez ve ziyaretçi izleme aracı kullanmaz.</p>
-          <noscript><p class="method-p">İnteraktif harita, filtreler ve Excel indirme penceresi için JavaScript gerekir; güncel 81 il verileri yukarıdaki tabloda yer alır.</p></noscript>
-        </div>
-      </section>
+      <noscript><p class="noscript-note">İnteraktif harita, filtreler ve Excel indirme penceresi için JavaScript gerekir; güncel 81 il verileri yukarıdaki tabloda yer alır.</p></noscript>
     </main>
 
     <footer class="site-footer">
       <div class="site-footer-inner">
         <span>Kaynak: <a href="{SOURCE}" target="_blank" rel="noopener noreferrer" class="inline-link">T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü</a></span>
-        <span>Türkiye Vergi Atlası © 2026</span>
+        <span class="site-footer-links"><a href="/metodoloji" class="inline-link">Metodoloji ve Hakkında</a><span aria-hidden="true">·</span><span>Türkiye Vergi Atlası © 2026</span></span>
       </div>
     </footer>
 
@@ -1134,6 +1108,8 @@ mod tests {
         let visible = strip_html_text(&html);
         assert!(!visible.contains("KMaraş"));
         assert!(html.contains(r#"<a href="/il/istanbul" class="prov-nav-link">İstanbul</a>"#));
+        assert!(html.contains(r#"href="/metodoloji""#));
+        assert!(!html.contains("about-methodology-heading"));
         assert!(!visible.to_lowercase().contains("csv"));
 
         let words = visible.split_whitespace().count();

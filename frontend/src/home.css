@@ -1680,31 +1680,6 @@ button, input, select {
   letter-spacing: -0.01em;
 }
 
-.panel-card-head-row {
-  padding: 0.75rem 1.25rem;
-  border-bottom: 2px solid var(--ink-primary);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.panel-card-title {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink-primary);
-  letter-spacing: -0.01em;
-}
-
-.panel-card-meta {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-secondary);
-  flex-shrink: 0;
-}
-
 .prov-nav-grid {
   padding: 1.25rem;
   display: grid;
@@ -1738,41 +1713,9 @@ button, input, select {
 
 .prov-nav-link:hover { color: var(--accent-crimson); }
 
-.method-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-}
-
-.method-cell {
-  padding: 1.25rem;
-  border-top: 1px solid var(--border-row);
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.method-cell:first-child { border-top: 0; }
-
-.method-h3 {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-primary);
-}
-
-.method-p {
+.noscript-note {
   font-size: 0.8125rem;
-  line-height: 1.6;
   color: var(--ink-secondary);
-}
-
-.method-author {
-  padding: 1.25rem;
-  border-top: 1px solid var(--border-row);
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
 }
 
 /* Footer */
@@ -1793,6 +1736,14 @@ button, input, select {
   gap: 0.5rem;
   font-size: 0.75rem;
   color: var(--ink-secondary);
+}
+
+.site-footer-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
 }
 
 /* Download Dialog */
@@ -2150,9 +2101,6 @@ button, input, select {
   .ledger-header { flex-direction: row; align-items: center; justify-content: space-between; }
   .ledger-search-box { width: 16rem; }
   .th-region, .col-region { display: table-cell; }
-  .method-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .method-cell { border-top: 0; border-left: 1px solid var(--border-row); }
-  .method-cell:first-child { border-left: 0; }
 }
 
 @media (min-width: 1024px) {

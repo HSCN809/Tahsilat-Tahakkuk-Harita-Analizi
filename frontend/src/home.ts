@@ -117,7 +117,7 @@ function initHome(bootstrap: BootstrapResponse): void {
     document.getElementById('summary-note') !== null;
   const summaryDesc = ensureSummaryParagraph('summary-desc', 'summary-desc', summaryText, 'before');
   const summaryNote = ensureSummaryParagraph('summary-note', 'summary-note', summaryText, 'after', true);
-  const summaryMeta = document.getElementById('summary-meta');
+  const summaryMeta = document.getElementById('summary-meta-text') ?? document.getElementById('summary-meta');
   const openDownloadBtn = document.getElementById('open-download-btn')!;
 
   const downloadModal = new DownloadModalView();

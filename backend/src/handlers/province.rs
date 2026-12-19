@@ -7,7 +7,7 @@ use crate::handlers::data::default_category;
 use crate::security::AppError;
 use crate::state::AppState;
 
-const SITE: &str = "https://turkiye-vergi-atlasi.up.railway.app";
+pub(crate) const SITE: &str = "https://turkiye-vergi-atlasi.up.railway.app";
 pub(crate) const SOURCE: &str = "https://muhasebat.hmb.gov.tr/genel-butce-gelirlerinin-iller-itibariyle-tahakkuk-ve-tahsilati-2004-2026";
 
 pub(crate) const MONTHS: [&str; 12] = [
@@ -409,7 +409,7 @@ fn render(conn: &Connection, wanted: &str) -> Result<String, AppError> {
 <div class="kay" role="region" aria-label="Yıllara göre tablo" tabindex="0"><table><thead><tr><th scope="col">Yıl</th><th scope="col">Tahakkuk</th><th scope="col">Tahsilat</th><th scope="col">Oran</th><th scope="col">Türkiye payı</th><th scope="col">Sıra</th></tr></thead><tbody>{table}</tbody></table></div></section>
 <p class="don"><a class="git" href="/#{wanted}">Haritada göster</a></p>
 </main>
-<footer><div><span>Kaynak: <a href="{SOURCE}" target="_blank" rel="noopener noreferrer">T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü</a></span><span>Türkiye Vergi Atlası resmî bir kurum sitesi değildir.</span></div></footer>
+<footer><div><span>Kaynak: <a href="{SOURCE}" target="_blank" rel="noopener noreferrer">T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü</a></span><span><a href="/metodoloji">Metodoloji ve Hakkında</a> · Türkiye Vergi Atlası resmî bir kurum sitesi değildir.</span></div></footer>
 </body>
 </html>
 "##

@@ -766,6 +766,7 @@ async fn test_province_page() {
         "Her 100 liralık tahsilatın 40 lirası: gelir vergisi.",
         "<li><span>Diğer</span><i><b style=\"width:100.0%\"></b></i><strong>18,00</strong>",
         r#"<a href="/il/izmir">İzmir</a>"#,
+        r#"<a href="/metodoloji">Metodoloji ve Hakkında</a>"#,
         r#"<link rel="canonical" href="https://turkiye-vergi-atlasi.up.railway.app/il/afyonkarahisar">"#,
     ] {
         assert!(html.contains(expected), "sayfada yok: {expected}");
@@ -794,6 +795,7 @@ fn test_province_list_matches_frontend_files() {
         read_fe("src/utils/provinces.ts"),
     );
     assert_eq!(embedded_map, map, "backend turkiye.svg ile frontend turkiye.svg aynı olmalı");
+    assert!(sitemap.contains("/metodoloji</loc>"), "sitemap: /metodoloji eksik");
     let names: Vec<&str> = PROVINCES.iter().flat_map(|(_, n)| n.iter().copied()).collect();
     assert_eq!(names.len(), 81);
     for name in names {
@@ -834,9 +836,11 @@ async fn test_home_ssr_endpoint() {
         "Kahramanmaraş",
         r#"<a href="/il/afyonkarahisar""#,
         r#"<a href="/il/kahramanmaras""#,
+        r#"href="/metodoloji""#,
     ] {
         assert!(html.contains(expected), "SSR HTML içinde yok: {expected}");
     }
+    assert!(!html.contains("about-methodology-heading"));
 
     assert!(state.cache.home_ssr.get(&()).await.is_some());
     state.cache.invalidate_all().await;
@@ -849,4 +853,48 @@ async fn test_home_ssr_endpoint() {
     }
     let (empty_status, _) = get_text(app, "/_ssr/home").await;
     assert_eq!(empty_status, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+#[tokio::test]
+async fn test_methodology_page() {
+    let tmp = tempfile::tempdir().unwrap();
+    let state = setup_test_state(&tmp);
+    {
+        let conn = state.db_pool.get().unwrap();
+        conn.execute_batch(
+            r#"DELETE FROM metadata_config; DELETE FROM tax_records; DELETE FROM year_updates;
+               INSERT INTO metadata_config (year, months_json, categories_json)
+               VALUES (2026, '["Ekim","Kasım"]', '[]');
+               INSERT INTO year_updates (year, updated_on)
+               VALUES (2026, '2026-12-16');"#,
+        )
+        .unwrap();
+    }
+    let app = create_app(state.clone());
+
+    let (status, html) = get_text(app.clone(), "/metodoloji").await;
+    assert_eq!(status, StatusCode::OK);
+    for expected in [
+        "<h1>Metodoloji ve Veri Notları</h1>",
+        r#"<link rel="canonical" href="https://turkiye-vergi-atlasi.up.railway.app/metodoloji">"#,
+        r#"<link rel="stylesheet" href="/il.css">"#,
+        "Kasım 2026",
+        "Hüseyin Berat Özen",
+        "ohuseyinberat@gmail.com",
+        "çerez ve ziyaretçi izleme aracı kullanmaz",
+    ] {
+        assert!(html.contains(expected), "metodoloji HTML içinde yok: {expected}");
+    }
+    assert!(!html.contains("/il.js"));
+    assert!(!html.to_lowercase().contains("csv"));
+
+    // Boş veritabanında da 200 dönmeli
+    {
+        let conn = state.db_pool.get().unwrap();
+        conn.execute_batch("DELETE FROM metadata_config; DELETE FROM tax_records;")
+            .unwrap();
+    }
+    let (empty_status, empty_html) = get_text(app, "/metodoloji").await;
+    assert_eq!(empty_status, StatusCode::OK);
+    assert!(empty_html.contains("<h1>Metodoloji ve Veri Notları</h1>"));
 }
