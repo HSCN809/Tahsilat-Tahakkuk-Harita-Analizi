@@ -88,10 +88,11 @@ thead th { color: var(--soluk); font-size: 14px; border-bottom-color: var(--ink)
 .git { display: flex; align-items: center; min-height: 44px; background: var(--vurgu); color: #fff; font-weight: 600; font-size: 15px; border-radius: 4px; text-decoration: none; padding: 0 18px; }
 .git:hover { background: #822021; color: #fff; }
 
-.meto .pan { display: grid; gap: 10px; }
-.meto .pan p, .meto .pan li, .meto dd { max-width: 74ch; line-height: 1.65; color: var(--ink); }
+.meto .pan { display: grid; gap: 10px; align-content: start; }
+.meto .pan > p { margin-top: 0; font-size: 16px; }
+.meto .pan p, .meto .pan li, .meto dd { line-height: 1.65; color: var(--ink); }
 .meto .ozet { color: var(--soluk); }
-.meto dl { margin: 4px 0 0; display: grid; gap: 12px; }
+.meto dl { margin: 4px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 24px; }
 .meto dt { font-weight: 700; color: var(--ink); }
 .meto dd { margin: 2px 0 0; color: var(--soluk); }
 .meto ul.madde { list-style: disc; padding-left: 20px; display: grid; gap: 6px; }
