@@ -3,6 +3,7 @@ import { X, Search, Download, FileSpreadsheet, Loader2, AlertTriangle } from 'lu
 import type { RawFileInfo } from '../types';
 import { fetchFiles, downloadFiles } from '../services/api';
 import { formatFileSize } from '../utils/format';
+import { formatProvinceName } from '../utils/provinces';
 
 interface DownloadModalProps {
   years: number[];
@@ -12,7 +13,7 @@ interface DownloadModalProps {
 
 /** "01-Adana-2023" -> "Adana", "00-Merkez-2023" -> "Merkez" */
 const prettifyFileId = (id: string): string =>
-  id.replace(/-\d{4}$/, '').replace(/^\d+-/, '');
+  formatProvinceName(id.replace(/-\d{4}$/, '').replace(/^\d+-/, ''));
 
 export const DownloadModal: React.FC<DownloadModalProps> = ({
   years,

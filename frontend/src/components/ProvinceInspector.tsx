@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { MapPin, X } from 'lucide-react';
 import { formatCurrency, formatPercent, getRatioTone } from '../utils/format';
-import { REGIONS, findRegionForProvince, normalizeProvinceName } from '../utils/provinces';
+import { REGIONS, findRegionForProvince, formatProvinceName, normalizeProvinceName } from '../utils/provinces';
 import type { ProvinceRecord } from '../types';
 
 interface ProvinceInspectorProps {
@@ -190,7 +190,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
         <div className="flex items-start justify-between gap-2 border-b border-[#D9D4C9] pb-3">
           <div>
             <h2 className="text-lg font-bold text-[#1E242B] leading-tight">
-              {record.province.toLocaleUpperCase('tr-TR')}
+              {formatProvinceName(record.province).toLocaleUpperCase('tr-TR')}
             </h2>
             <p className="text-xs text-[#525A63] mt-0.5 tabular-nums">
               {regionName ? `${regionName} Bölgesi` : 'Türkiye'}
@@ -293,7 +293,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
             href={`/il/${normalized}`}
             className="flex items-center justify-center min-h-11 px-4 bg-[#9E2A2B] hover:bg-[#822021] text-white text-sm font-semibold rounded-[4px] transition-colors duration-150"
           >
-            {record.province} sayfasını aç
+            {formatProvinceName(record.province)} sayfasını aç
           </a>
         )}
 
@@ -348,7 +348,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <span className="block text-sm font-bold text-[#1E242B] leading-tight truncate">
-                    {item.record.province.toLocaleUpperCase('tr-TR')}
+                    {formatProvinceName(item.record.province).toLocaleUpperCase('tr-TR')}
                   </span>
                   <span className="block text-[0.6875rem] text-[#525A63] mt-0.5 tabular-nums">
                     {item.regionName ?? 'Türkiye'}
@@ -364,7 +364,7 @@ export const ProvinceInspector: React.FC<ProvinceInspectorProps> = ({
                   <button
                     type="button"
                     onClick={() => onRemoveProvince(item.normalized)}
-                    aria-label={`${item.record.province} ilini kıyaslamadan çıkar`}
+                    aria-label={`${formatProvinceName(item.record.province)} ilini kıyaslamadan çıkar`}
                     className="p-1 text-[#525A63] hover:text-[#1E242B] hover:bg-[#EFECE4] rounded-[2px] transition-colors duration-150 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />

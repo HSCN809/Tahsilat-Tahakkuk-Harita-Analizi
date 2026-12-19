@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Search, ChevronUp, ChevronDown } from 'lucide-react';
 import type { ProvinceRecord, SortColumn, SortDirection, Category } from '../types';
 import { formatCurrency, formatPercent, getRatioTone } from '../utils/format';
-import { findRegionForProvince, normalizeProvinceName } from '../utils/provinces';
+import { findRegionForProvince, formatProvinceName, normalizeProvinceName } from '../utils/provinces';
 
 interface ProvinceLedgerProps {
   records: ProvinceRecord[];
@@ -71,14 +71,16 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
   const sortedRecords = useMemo(() => {
     const q = searchQuery.trim().toLocaleLowerCase('tr-TR');
     const filtered = q
-      ? records.filter((r) => r.province.toLocaleLowerCase('tr-TR').includes(q))
+      ? records.filter((r) => formatProvinceName(r.province).toLocaleLowerCase('tr-TR').includes(q))
       : records;
 
     return filtered.toSorted((a, b) => {
       if (sortColumn === 'province') {
+        const nameA = formatProvinceName(a.province);
+        const nameB = formatProvinceName(b.province);
         return sortDirection === 'asc'
-          ? trCollator.compare(a.province, b.province)
-          : trCollator.compare(b.province, a.province);
+          ? trCollator.compare(nameA, nameB)
+          : trCollator.compare(nameB, nameA);
       }
       const valA = a[sortColumn] ?? 0;
       const valB = b[sortColumn] ?? 0;
@@ -255,7 +257,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
                         }}
                         className="text-left cursor-pointer hover:underline rounded-[2px]"
                       >
-                        {record.province.toLocaleUpperCase('tr-TR')}
+                        {formatProvinceName(record.province).toLocaleUpperCase('tr-TR')}
                       </button>
                       <span className="mt-0.5 block sm:hidden text-[0.6875rem] font-normal text-[#525A63]">
                         Tahakkuk: <span className="whitespace-nowrap">{formatCurrency(record.accrual)}</span>

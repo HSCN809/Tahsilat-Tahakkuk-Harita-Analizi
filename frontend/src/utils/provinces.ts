@@ -84,3 +84,16 @@ export const findRegionForProvince = (provinceName: string): string | null => {
   }
   return null;
 };
+
+const DISPLAY_NAMES: Record<string, string> = Object.fromEntries(
+  Object.values(PROVINCES_BY_REGION)
+    .flat()
+    .map((name) => [normalizeProvinceName(name), name])
+);
+
+/**
+ * Ham kaynak veya GeoJSON il adını standart gösterim adına çevirir
+ * (örn. "Afyon" / "Afyon_Karahisar" -> "Afyonkarahisar", "KMaraş" -> "Kahramanmaraş").
+ */
+export const formatProvinceName = (name: string): string =>
+  DISPLAY_NAMES[normalizeProvinceName(name)] ?? name;

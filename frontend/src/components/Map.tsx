@@ -2,7 +2,7 @@ import React, { useMemo, useState, useRef, useCallback, useEffect } from 'react'
 import { geoMercator, geoPath } from 'd3-geo';
 import { X } from 'lucide-react';
 import { formatCurrency, formatPercent, getRatioTone } from '../utils/format';
-import { REGIONS, normalizeProvinceName } from '../utils/provinces';
+import { REGIONS, formatProvinceName, normalizeProvinceName } from '../utils/provinces';
 import type { ProvinceRecord, TurkeyGeoJSON, MapType } from '../types';
 
 interface TurkeyMapProps {
@@ -195,7 +195,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
     if (selectedProvinces.length === 1) {
       const first = selectedProvinces[0];
       const match = recordsMap.get(first);
-      return `Seçili: ${(match?.province ?? first).toLocaleUpperCase('tr-TR')}`;
+      return `Seçili: ${formatProvinceName(match?.province ?? first).toLocaleUpperCase('tr-TR')}`;
     }
     return `${selectedProvinces.length} il kıyaslanıyor`;
   }, [selectedProvinces, recordsMap]);
@@ -279,7 +279,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
             }}
           >
             <span className="font-bold text-[0.8125rem] text-[#1E242B] border-b border-[#D9D4C9] pb-1 mb-0.5 block">
-              {tooltip.name.toLocaleUpperCase('tr-TR')}
+              {formatProvinceName(tooltip.name).toLocaleUpperCase('tr-TR')}
             </span>
             {tooltip.record ? (
               <>
@@ -329,6 +329,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
                 const d = pathGenerator(geo);
                 if (!d) return null;
                 const name = geo.properties.name;
+                const displayName = formatProvinceName(name);
                 const normalized = normalizeProvinceName(name);
                 const record = recordsMap.get(normalized);
                 const isSelected = selectedSet.has(normalized);
@@ -352,7 +353,7 @@ const TurkeyMapComponent: React.FC<TurkeyMapProps> = ({
                     tabIndex={0}
                     role="button"
                     aria-pressed={isSelected}
-                    aria-label={`${name}: ${metricAria}`}
+                    aria-label={`${displayName}: ${metricAria}`}
                     aria-describedby={
                       tooltip?.name === name ? 'map-province-tooltip map-interaction-hint' : 'map-interaction-hint'
                     }

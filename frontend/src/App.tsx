@@ -79,6 +79,7 @@ function App() {
     }
   }, [bootstrapData, selectedYear, queryClient]);
 
+  // Yedek istek: yalnızca /api/bootstrap başarısız olursa /api/years çalışır
   const {
     data: yearsRes,
     isLoading: yearsLoading,
@@ -86,19 +87,22 @@ function App() {
   } = useQuery({
     queryKey: ['years'],
     queryFn: ({ signal }) => fetchYears(signal),
+    enabled: !!bootstrapError,
   });
 
-  const years = useMemo(() => yearsRes?.years || bootstrapData?.years || [], [yearsRes, bootstrapData]);
+  const years = useMemo(
+    () => bootstrapData?.years || yearsRes?.years || [],
+    [bootstrapData, yearsRes]
+  );
 
   useEffect(() => {
-    if (years.length > 0 && selectedYear === null) {
+    if (bootstrapError && years.length > 0 && selectedYear === null) {
       setSelectedYear(years[years.length - 1]);
     }
-  }, [years, selectedYear]);
+  }, [bootstrapError, years, selectedYear]);
 
   const {
     data: geoJsonData,
-    isLoading: geoJsonLoading,
   } = useQuery({
     queryKey: ['geojson'],
     queryFn: ({ signal }) => fetchGeoJson(signal),
@@ -274,7 +278,8 @@ function App() {
     el?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
   };
 
-  const activeError = bootstrapError || yearsError || configError || dataError;
+  const activeError =
+    (!yearsRes && !yearsLoading ? bootstrapError : null) || yearsError || configError || dataError;
   const rawErrorMessage = activeError instanceof Error ? activeError.message : null;
   const error = rawErrorMessage && rawErrorMessage !== dismissedError ? rawErrorMessage : null;
 
@@ -285,7 +290,7 @@ function App() {
     : '\u00A0'; // boş satır yeri tutar, yazı gelince sayfa kaymaz
 
   const isAppInitializing =
-    (bootstrapLoading && !bootstrapData) || yearsLoading || geoJsonLoading || (configLoading && !configRes);
+    (bootstrapLoading && !bootstrapData) || yearsLoading || (configLoading && !configRes);
 
   return (
     <div className="min-h-dvh bg-[#F7F5F0] text-[#1E242B] flex flex-col">
