@@ -289,6 +289,41 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
         ));
     }
 
+    let neg_col: Vec<&HomeProvinceRow> = rows.iter().filter(|r| r.collection < -1e-6).collect();
+    let neg_acc: Vec<&HomeProvinceRow> = rows.iter().filter(|r| r.accrual < -1e-6).collect();
+    let format_neg_count = |list: &[&HomeProvinceRow]| -> String {
+        if list.len() <= 3 {
+            let names = list
+                .iter()
+                .map(|r| escape_html(&r.name))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("{} ilde ({names})", list.len())
+        } else {
+            format!("{} ilde", list.len())
+        }
+    };
+    let summary_note_html = if !neg_col.is_empty() && !neg_acc.is_empty() {
+        format!(
+            "Eksi değer notu: Bu kalemde {} ilde tahsilat, {} ilde tahakkuk eksi (negatif) değerdedir. Vergi iadesi, mahsup veya önceki dönem tahakkuk düzeltmeleri (terkin) dönem içi yeni tutarı aştığında net değerler eksiye düşer.",
+            neg_col.len(),
+            neg_acc.len()
+        )
+    } else if !neg_col.is_empty() {
+        format!(
+            "Eksi değer notu: Bu kalemde {} tahsilat eksi (negatif) değerdedir. Vergi iadesi, mahsup veya red-iade işlemleri dönem içi yeni tahsilatı aştığında net tahsilat eksiye düşer.",
+            format_neg_count(&neg_col)
+        )
+    } else if !neg_acc.is_empty() {
+        format!(
+            "Eksi değer notu: Bu kalemde {} tahakkuk eksi (negatif) değerdedir. Önceki dönem tahakkuklarının düzeltme veya terkin yoluyla iptal edilmesi dönem içi yeni tahakkuku aştığında net tahakkuk eksiye düşer.",
+            format_neg_count(&neg_acc)
+        )
+    } else {
+        String::new()
+    };
+    let note_hidden_attr = if summary_note_html.is_empty() { " hidden" } else { "" };
+
     let safe_category = escape_html(category_name);
     let safe_period = escape_html(&short_period);
     let safe_month = escape_html(&month);
@@ -702,7 +737,9 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
       <section id="summary-card" aria-labelledby="home-summary-heading" class="summary-card">
         <h2 id="home-summary-heading" class="summary-heading">Hangi il ne kadar vergi ödüyor?</h2>
         <div class="summary-body">
+          <p id="summary-desc" class="summary-desc">Devletin gelir, harcama, servet ve dış ticaretten topladığı tüm vergilerin toplamını gösterir.</p>
           <p id="summary-text" class="summary-text">{summary_sentence}</p>
+          <p id="summary-note" class="summary-note"{note_hidden_attr}>{summary_note_html}</p>
           <p id="summary-meta" class="summary-meta">Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: {safe_category} · Dönem: {safe_period} (kümülatif){updated_text}</p>
         </div>
       </section>

@@ -2,6 +2,7 @@ import './home.css';
 import { fetchConfig, fetchData } from './services/api';
 import { formatCurrency, formatDate, formatPercent, getRatioTone } from './utils/format';
 import { REGIONS, findRegionForProvince, formatProvinceName, normalizeProvinceName } from './utils/provinces';
+import { getCategorySummaryMeta } from './utils/categories';
 import type { BootstrapResponse, Category, ConfigResponse, DataResponse, MapType, ProvinceRecord, SortColumn, SortDirection } from './types';
 import { ICON_CHECK, escapeHtml } from './home/icons';
 import { MapView } from './home/map';
@@ -90,7 +91,10 @@ function initHome(bootstrap: BootstrapResponse): void {
   const statAccrual = document.getElementById('stat-accrual-val')!;
   const statCollection = document.getElementById('stat-collection-val')!;
   const statRatio = document.getElementById('stat-ratio-val')!;
+  const summaryHeading = document.getElementById('home-summary-heading')!;
+  const summaryDesc = document.getElementById('summary-desc')!;
   const summaryText = document.getElementById('summary-text')!;
+  const summaryNote = document.getElementById('summary-note')!;
   const summaryMeta = document.getElementById('summary-meta')!;
   const openDownloadBtn = document.getElementById('open-download-btn')!;
 
@@ -250,11 +254,24 @@ function initHome(bootstrap: BootstrapResponse): void {
     });
 
     const catName = getActiveCategoryName();
+    const catMeta = getCategorySummaryMeta(catName);
     mobileSummary.textContent = `${selectedYear} ${selectedMonth} · ${
       selectedRegion === 'Tüm Ülke' ? catName : `${selectedRegion} · ${catName}`
     }`;
+    summaryHeading.textContent = catMeta.heading;
+    summaryDesc.textContent = catMeta.description;
 
-    if (filtered.length === 0) return;
+    const shortPeriod =
+      selectedMonth === 'Ocak' ? `Ocak ${selectedYear}` : `Ocak–${selectedMonth} ${selectedYear}`;
+    const updatedText = currentConfig.updated_on ? ` · Güncelleme: ${formatDate(currentConfig.updated_on)}` : '';
+
+    if (filtered.length === 0) {
+      summaryText.textContent = 'Bu filtrede kayıt bulunamadı.';
+      summaryNote.textContent = '';
+      summaryNote.hidden = true;
+      summaryMeta.textContent = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${catMeta.title} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
+      return;
+    }
 
     const sorted = filtered.toSorted((a, b) => (b.collection ?? 0) - (a.collection ?? 0));
     const periodPrefix =
@@ -263,8 +280,6 @@ function initHome(bootstrap: BootstrapResponse): void {
         : selectedMonth === 'Aralık'
           ? `${selectedYear} yılında`
           : `${selectedYear} yılının Ocak–${selectedMonth} döneminde`;
-    const shortPeriod =
-      selectedMonth === 'Ocak' ? `Ocak ${selectedYear}` : `Ocak–${selectedMonth} ${selectedYear}`;
     const scopeText =
       selectedRegion === 'Tüm Ülke'
         ? `${filtered.length} ilde`
@@ -274,18 +289,30 @@ function initHome(bootstrap: BootstrapResponse): void {
         ? ((val / totalCollection) * 100).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
         : '0,0';
 
-    let text = `${periodPrefix} ${scopeText} toplam ${formatCurrency(totalCollection)} vergi tahsil edildi.`;
-    const top1 = sorted[0];
-    if (top1) {
-      const top1Name = formatProvinceName(top1.province);
-      const totalLabel = selectedRegion === 'Tüm Ülke' ? 'Türkiye toplamının' : 'bölge toplamının';
-      const others = sorted.slice(1, 5).map((r) => `${formatProvinceName(r.province)} (%${share1(r.collection ?? 0)})`);
-      if (others.length === 0) {
-        text += ` ${top1Name} ${formatCurrency(top1.collection)} tahsilatla ${totalLabel} %${share1(top1.collection ?? 0)} payını oluşturdu.`;
-      } else {
-        const othersText = others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} ve ${others[others.length - 1]}`;
-        text += ` ${top1Name} ${formatCurrency(top1.collection)} tahsilatla ${totalLabel} %${share1(top1.collection ?? 0)} payını oluşturdu; onu ${othersText} izledi.`;
+    let text: string;
+    if (totalCollection > 0) {
+      text = catMeta.isTotalTax
+        ? `${periodPrefix} ${scopeText} toplam ${formatCurrency(totalCollection)} vergi tahsil edildi.`
+        : `${periodPrefix} ${scopeText} ${catMeta.title} kaleminde toplam ${formatCurrency(totalCollection)} tahsilat gerçekleşti.`;
+      const top1 = sorted[0];
+      if (top1 && (top1.collection ?? 0) > 0) {
+        const top1Name = formatProvinceName(top1.province);
+        const totalLabel = selectedRegion === 'Tüm Ülke' ? 'Türkiye toplamının' : 'bölge toplamının';
+        const others = sorted
+          .slice(1, 5)
+          .filter((r) => (r.collection ?? 0) > 0)
+          .map((r) => `${formatProvinceName(r.province)} (%${share1(r.collection ?? 0)})`);
+        if (others.length === 0) {
+          text += ` ${top1Name} ${formatCurrency(top1.collection)} tahsilatla ${totalLabel} %${share1(top1.collection ?? 0)} payını oluşturdu.`;
+        } else {
+          const othersText = others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} ve ${others[others.length - 1]}`;
+          text += ` ${top1Name} ${formatCurrency(top1.collection)} tahsilatla ${totalLabel} %${share1(top1.collection ?? 0)} payını oluşturdu; onu ${othersText} izledi.`;
+        }
       }
+    } else if (totalCollection < 0) {
+      text = `${periodPrefix} ${scopeText} ${catMeta.title} kaleminde net tahsilat ${formatCurrency(totalCollection)} olarak gerçekleşti; iade ve mahsuplar dönem içi tahsilatı aştı.`;
+    } else {
+      text = `${periodPrefix} ${scopeText} ${catMeta.title} kaleminde tahsilat kaydı bulunmadı.`;
     }
 
     let best: ProvinceRecord | null = null;
@@ -294,13 +321,30 @@ function initHome(bootstrap: BootstrapResponse): void {
         if (!best || r.ratio > (best.ratio ?? -Infinity)) best = r;
       }
     }
-    if (best && best.ratio !== null) {
+    if (best && best.ratio !== null && best.ratio > 0) {
       text += ` Tahsilat/tahakkuk oranı en yüksek il ${formatPercent(best.ratio)} ile ${formatProvinceName(best.province)} oldu.`;
     }
 
-    const updatedText = currentConfig.updated_on ? ` · Güncelleme: ${formatDate(currentConfig.updated_on)}` : '';
+    const negCol = filtered.filter((r) => (r.collection ?? 0) < -1e-6);
+    const negAcc = filtered.filter((r) => (r.accrual ?? 0) < -1e-6);
+    const formatNegCount = (list: ProvinceRecord[]) =>
+      list.length <= 3
+        ? `${list.length} ilde (${list.map((r) => formatProvinceName(r.province)).join(', ')})`
+        : `${list.length} ilde`;
+
+    let note = '';
+    if (negCol.length > 0 && negAcc.length > 0) {
+      note = `Eksi değer notu: Bu kalemde ${negCol.length} ilde tahsilat, ${negAcc.length} ilde tahakkuk eksi (negatif) değerdedir. Vergi iadesi, mahsup veya önceki dönem tahakkuk düzeltmeleri (terkin) dönem içi yeni tutarı aştığında net değerler eksiye düşer.`;
+    } else if (negCol.length > 0) {
+      note = `Eksi değer notu: Bu kalemde ${formatNegCount(negCol)} tahsilat eksi (negatif) değerdedir. Vergi iadesi, mahsup veya red-iade işlemleri dönem içi yeni tahsilatı aştığında net tahsilat eksiye düşer.`;
+    } else if (negAcc.length > 0) {
+      note = `Eksi değer notu: Bu kalemde ${formatNegCount(negAcc)} tahakkuk eksi (negatif) değerdedir. Önceki dönem tahakkuklarının düzeltme veya terkin yoluyla iptal edilmesi dönem içi yeni tahakkuku aştığında net tahakkuk eksiye düşer.`;
+    }
+
     summaryText.textContent = text;
-    summaryMeta.textContent = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${catName} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
+    summaryNote.textContent = note;
+    summaryNote.hidden = note === '';
+    summaryMeta.textContent = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${catMeta.title} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
   }
 
   function renderAll(): void {

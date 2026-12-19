@@ -642,10 +642,27 @@ button, input, select {
   gap: 0.25rem;
 }
 
+.summary-desc {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
 .summary-text {
   font-size: 0.8125rem;
   line-height: 1.6;
   color: var(--ink-primary);
+}
+
+.summary-note {
+  margin-top: 0.125rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--bg-inset);
+  border-left: 2px solid var(--tone-mid);
+  border-radius: 2px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
 }
 
 .summary-meta {
