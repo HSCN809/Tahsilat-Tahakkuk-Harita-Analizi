@@ -57,13 +57,38 @@
       "@context": "https://schema.org",
       "@graph": [
         {
+          "@type": "Organization",
+          "@id": "https://turkiye-vergi-atlasi.up.railway.app/#organization",
+          "name": "Türkiye Vergi Atlası",
+          "url": "https://turkiye-vergi-atlasi.up.railway.app/",
+          "logo": {
+            "@type": "ImageObject",
+            "@id": "https://turkiye-vergi-atlasi.up.railway.app/#logo",
+            "url": "https://turkiye-vergi-atlasi.up.railway.app/icon-512.png",
+            "contentUrl": "https://turkiye-vergi-atlasi.up.railway.app/icon-512.png",
+            "width": 512,
+            "height": 512
+          }
+        },
+        {
           "@type": "WebSite",
           "@id": "https://turkiye-vergi-atlasi.up.railway.app/#website",
           "url": "https://turkiye-vergi-atlasi.up.railway.app/",
           "name": "Türkiye Vergi Atlası",
           "alternateName": ["Vergi Atlası", "Turkiye Vergi Atlasi"],
           "description": "Türkiye il bazında vergi gelirleri tahsilat ve tahakkuk oranlarının interaktif harita ve grafik analiz platformu.",
-          "inLanguage": "tr-TR"
+          "inLanguage": "tr-TR",
+          "publisher": { "@id": "https://turkiye-vergi-atlasi.up.railway.app/#organization" }
+        },
+        {
+          "@type": "WebPage",
+          "@id": "https://turkiye-vergi-atlasi.up.railway.app/#webpage",
+          "url": "https://turkiye-vergi-atlasi.up.railway.app/",
+          "name": "İllere Göre Vergi Tahsilatı ve Tahakkuk Haritası (2004–2026) | Türkiye Vergi Atlası",
+          "inLanguage": "tr-TR",
+          "isPartOf": { "@id": "https://turkiye-vergi-atlasi.up.railway.app/#website" },
+          "mainEntity": { "@id": "https://turkiye-vergi-atlasi.up.railway.app/#webapp" },
+          "about": { "@id": "https://turkiye-vergi-atlasi.up.railway.app/#dataset" }
         },
         {
           "@type": "WebApplication",
@@ -71,41 +96,38 @@
           "name": "Türkiye Vergi Atlası",
           "url": "https://turkiye-vergi-atlasi.up.railway.app/",
           "description": "Türkiye genelinde 81 ilin vergi tahsilat ve tahakkuk verilerini harita, grafik ve liderlik tablolarıyla inceleyin.",
-          "applicationCategory": "BusinessApplication",
+          "applicationCategory": "ReferenceApplication",
           "operatingSystem": "All",
           "browserRequirements": "Requires JavaScript. Requires HTML5.",
           "inLanguage": "tr-TR",
           "isAccessibleForFree": true,
+          "provider": { "@id": "https://turkiye-vergi-atlasi.up.railway.app/#organization" },
           "featureList": [
             "81 İl İnteraktif Harita Analizi",
             "Tahsilat ve Tahakkuk Oran Karşılaştırmaları",
             "Mali Yıl ve Ay Bazlı Filtreleme",
             "Bölgesel ve Kategori Bazlı Vergi İncelemeleri",
-            "Ham Excel (.xls) Kaynak Dosyalarını İndirme"
+            "Ham Excel (.xls) Kaynak Dosyalarını ZIP Olarak İndirme"
           ]
         },
         {
           "@type": "Dataset",
           "@id": "https://turkiye-vergi-atlasi.up.railway.app/#dataset",
           "name": "Türkiye İl Bazında Vergi Gelirleri Tahsilat ve Tahakkuk İstatistikleri",
-          "description": "Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü verilerine dayalı il bazlı vergi tahsilat ve tahakkuk rakamları.",
+          "description": "Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü'nün yayımladığı genel bütçe gelirlerinin iller itibarıyla tahakkuk ve tahsilat verilerine dayalı, 81 il için ay bazında kümülatif (yılbaşından itibaren) vergi tahsilat ve tahakkuk rakamları ile tahsilat/tahakkuk oranları. 2004 yılından 2026 yılına kadar olan dönemi kapsar.",
           "url": "https://turkiye-vergi-atlasi.up.railway.app/",
+          "inLanguage": "tr-TR",
+          "keywords": ["vergi tahsilatı", "vergi tahakkuku", "il bazında vergi geliri", "genel bütçe gelirleri", "Türkiye"],
           "isBasedOn": "https://muhasebat.hmb.gov.tr/genel-butce-gelirlerinin-iller-itibariyle-tahakkuk-ve-tahsilati-2004-2026",
           "isAccessibleForFree": true,
+          "temporalCoverage": "2004/2026",
+          "spatialCoverage": { "@type": "Place", "name": "Türkiye" },
           "creator": {
             "@type": "Organization",
-  "name": "T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü",
-            "url": "https://muhasebat.hmb.gov.tr/genel-butce-gelirlerinin-iller-itibariyle-tahakkuk-ve-tahsilati-2004-2026"
+            "name": "T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü",
+            "url": "https://muhasebat.hmb.gov.tr/"
           },
-          "publisher": {
-            "@type": "Organization",
-            "name": "Türkiye Vergi Atlası",
-            "url": "https://turkiye-vergi-atlasi.up.railway.app/"
-          },
-          "spatialCoverage": {
-            "@type": "Place",
-            "name": "Türkiye"
-          },
+          "publisher": { "@id": "https://turkiye-vergi-atlasi.up.railway.app/#organization" },
           "variableMeasured": [
             "Tahakkuk Tutarı",
             "Tahsilat Tutarı",
