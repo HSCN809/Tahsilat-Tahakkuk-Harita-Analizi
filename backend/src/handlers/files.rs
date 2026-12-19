@@ -17,17 +17,50 @@ use crate::security::{is_safe_filename, validate_year, AppError, MAX_DOWNLOAD_FI
 use crate::state::AppState;
 
 fn get_raw_dir(data_dir: &Path, year: i64) -> PathBuf {
-    // 1. Olası ana klasör isimleri
-    let folder_templates = [
-        format!("Tahsilat Tahakkuk Excel Dosyaları/İllere Göre Tahsilat Tahakkuk {}", year),
-        format!("İllere Göre Tahsilat Tahakkuk (Yıllara Göre)/İllere Göre Tahsilat Tahakkuk {}", year),
+    let year_str = year.to_string();
+    let parents = [
+        data_dir.join("Tahsilat Tahakkuk Excel Dosyaları"),
+        data_dir.join("İllere Göre Tahsilat Tahakkuk (Yıllara Göre)"),
+        data_dir.to_path_buf(),
+    ];
+    let folder_names = [
         format!("İllere Göre Tahsilat Tahakkuk {}", year),
+        format!("{} Yılı İllere Göre Tahsilat Tahakkuk", year),
     ];
 
-    for tmpl in folder_templates {
-        let p = data_dir.join(&tmpl).join("raw_xls");
-        if p.is_dir() {
-            return p;
+    // 1. Bilinen klasör şablonları
+    for parent in &parents {
+        for name in &folder_names {
+            let p = parent.join(name).join("raw_xls");
+            if p.is_dir() {
+                return p;
+            }
+        }
+    }
+
+    // 2. Aynı üst klasörlerde yılı tam sayı token'ı olarak içeren ve raw_xls barındıran klasör
+    for parent in &parents {
+        if let Ok(entries) = std::fs::read_dir(parent) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if !path.is_dir() {
+                    continue;
+                }
+                let matches_year = path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .map(|name| {
+                        name.split(|c: char| !c.is_ascii_digit())
+                            .any(|token| token == year_str)
+                    })
+                    .unwrap_or(false);
+                if matches_year {
+                    let raw = path.join("raw_xls");
+                    if raw.is_dir() {
+                        return raw;
+                    }
+                }
+            }
         }
     }
 
@@ -206,4 +239,36 @@ pub async fn download_files(
     );
 
     Ok((headers, zip_bytes).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::get_raw_dir;
+
+    #[test]
+    fn resolves_known_and_year_token_raw_dirs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let excel_root = tmp.path().join("Tahsilat Tahakkuk Excel Dosyaları");
+
+        let dir_2025 = excel_root
+            .join("İllere Göre Tahsilat Tahakkuk 2025")
+            .join("raw_xls");
+        let dir_2026 = excel_root
+            .join("2026 Yılı İllere Göre Tahsilat Tahakkuk")
+            .join("raw_xls");
+        let dir_2027_generic = excel_root.join("2027 Ham Veriler").join("raw_xls");
+        let dir_20270 = excel_root.join("20270 Ham Veriler").join("raw_xls");
+
+        std::fs::create_dir_all(&dir_2025).unwrap();
+        std::fs::create_dir_all(&dir_2026).unwrap();
+        std::fs::create_dir_all(&dir_2027_generic).unwrap();
+        std::fs::create_dir_all(&dir_20270).unwrap();
+
+        assert_eq!(get_raw_dir(tmp.path(), 2025), dir_2025);
+        assert_eq!(get_raw_dir(tmp.path(), 2026), dir_2026);
+        assert_eq!(get_raw_dir(tmp.path(), 2027), dir_2027_generic);
+
+        std::fs::remove_dir_all(excel_root.join("2027 Ham Veriler")).unwrap();
+        assert_eq!(get_raw_dir(tmp.path(), 2027), tmp.path().join("raw_xls"));
+    }
 }
