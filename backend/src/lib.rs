@@ -113,6 +113,7 @@ pub fn create_app(state: AppState) -> Router {
         .route("/api/jobs/status", get(handlers::scrape::get_job_status))
         .route("/api/scrape", post(handlers::scrape::trigger_scrape))
         .route("/il/{province}", get(handlers::province::get_province_page))
+        .route("/_ssr/home", get(handlers::home::get_home_ssr))
         .layer(GovernorLayer::new(governor_conf))
         .layer(cors)
         .layer(security_headers)

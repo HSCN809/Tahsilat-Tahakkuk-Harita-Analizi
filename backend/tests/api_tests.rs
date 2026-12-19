@@ -795,3 +795,47 @@ fn test_province_list_matches_frontend_files() {
         assert!(ts.contains(&format!("'{name}'")), "provinces.ts: {name}");
     }
 }
+
+#[tokio::test]
+async fn test_home_ssr_endpoint() {
+    let tmp = tempfile::tempdir().unwrap();
+    let state = setup_test_state(&tmp);
+    {
+        let conn = state.db_pool.get().unwrap();
+        let tax = r#"{"id":"  I-Vergi Gelirleri","name":"Vergi Gelirleri"}"#;
+        conn.execute_batch(&format!(
+            r#"DELETE FROM metadata_config; DELETE FROM tax_records;
+               INSERT INTO metadata_config VALUES (2026, '["Ekim","Kasım"]', '[{tax}]');
+               INSERT INTO tax_records VALUES
+                 (2026, 'Kasım', '', 'i-vergi gelirleri', 'Afyon', 40000000, 30000000, 75),
+                 (2026, 'Kasım', '', 'i-vergi gelirleri', 'KMaraş', 20000000, 18000000, 90);"#
+        ))
+        .unwrap();
+    }
+    let app = create_app(state.clone());
+
+    let (status, html) = get_text(app.clone(), "/_ssr/home").await;
+    assert_eq!(status, StatusCode::OK);
+    for expected in [
+        "<h1>Türkiye Vergi Atlası</h1>",
+        "Hangi il ne kadar vergi ödüyor?",
+        "Afyonkarahisar",
+        "Kahramanmaraş",
+        r#"<a href="/il/afyonkarahisar">"#,
+        r#"<a href="/il/kahramanmaras">"#,
+    ] {
+        assert!(html.contains(expected), "SSR HTML içinde yok: {expected}");
+    }
+
+    assert!(state.cache.home_ssr.get(&()).await.is_some());
+    state.cache.invalidate_all().await;
+    assert!(state.cache.home_ssr.get(&()).await.is_none());
+
+    {
+        let conn = state.db_pool.get().unwrap();
+        conn.execute_batch("DELETE FROM metadata_config; DELETE FROM tax_records;")
+            .unwrap();
+    }
+    let (empty_status, _) = get_text(app, "/_ssr/home").await;
+    assert_eq!(empty_status, StatusCode::SERVICE_UNAVAILABLE);
+}

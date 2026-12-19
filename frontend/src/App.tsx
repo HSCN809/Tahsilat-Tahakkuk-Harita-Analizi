@@ -10,8 +10,8 @@ import { fetchYears, fetchConfig, fetchData, fetchGeoJson, fetchBootstrap } from
 const DownloadModal = lazy(() =>
   import('./components/DownloadModal').then((m) => ({ default: m.DownloadModal }))
 );
-import { PROVINCES_BY_REGION, REGIONS, findRegionForProvince, normalizeProvinceName } from './utils/provinces';
-import { formatDate } from './utils/format';
+import { PROVINCES_BY_REGION, REGIONS, findRegionForProvince, formatProvinceName, normalizeProvinceName } from './utils/provinces';
+import { formatCurrency, formatDate, formatPercent } from './utils/format';
 import type { Category, MapType, SortColumn, SortDirection } from './types';
 
 const supportsAnchoredPopover =
@@ -288,6 +288,86 @@ function App() {
     ? `Son veri: ${latestConfig.months[latestConfig.months.length - 1]} ${latestConfig.year}` +
       (latestConfig.updated_on ? ` · Güncelleme: ${formatDate(latestConfig.updated_on)}` : '')
     : '\u00A0'; // boş satır yeri tutar, yazı gelince sayfa kaymaz
+
+  const summaryNarrative = useMemo(() => {
+    if (!calculatedSummary || !selectedYear || !activeMonth || filteredRecords.length === 0) {
+      return null;
+    }
+
+    const totalCollection = calculatedSummary.total_collection;
+    const sorted = filteredRecords.toSorted(
+      (a, b) => (b.collection ?? 0) - (a.collection ?? 0)
+    );
+    const periodPrefix =
+      activeMonth === 'Ocak'
+        ? `${selectedYear} yılının Ocak ayında`
+        : activeMonth === 'Aralık'
+          ? `${selectedYear} yılında`
+          : `${selectedYear} yılının Ocak–${activeMonth} döneminde`;
+    const shortPeriod =
+      activeMonth === 'Ocak'
+        ? `Ocak ${selectedYear}`
+        : `Ocak–${activeMonth} ${selectedYear}`;
+    const scopeText =
+      selectedRegion === 'Tüm Ülke'
+        ? `${filteredRecords.length} ilde`
+        : `${selectedRegion} Bölgesindeki ${filteredRecords.length} ilde`;
+
+    const share1 = (val: number) =>
+      totalCollection > 0
+        ? ((val / totalCollection) * 100).toLocaleString('tr-TR', {
+            minimumFractionDigits: 1,
+            maximumFractionDigits: 1,
+          })
+        : '0,0';
+
+    let text = `${periodPrefix} ${scopeText} toplam ${formatCurrency(totalCollection)} vergi tahsil edildi.`;
+    const top1 = sorted[0];
+    if (top1) {
+      const top1Name = formatProvinceName(top1.province);
+      const totalLabel =
+        selectedRegion === 'Tüm Ülke' ? 'Türkiye toplamının' : 'bölge toplamının';
+      const others = sorted.slice(1, 5).map(
+        (r) => `${formatProvinceName(r.province)} (%${share1(r.collection ?? 0)})`
+      );
+      if (others.length === 0) {
+        text += ` ${top1Name} ${formatCurrency(top1.collection)} tahsilatla ${totalLabel} %${share1(top1.collection ?? 0)} payını oluşturdu.`;
+      } else {
+        const othersText =
+          others.length === 1
+            ? others[0]
+            : `${others.slice(0, -1).join(', ')} ve ${others[others.length - 1]}`;
+        text += ` ${top1Name} ${formatCurrency(top1.collection)} tahsilatla ${totalLabel} %${share1(top1.collection ?? 0)} payını oluşturdu; onu ${othersText} izledi.`;
+      }
+    }
+
+    let best: (typeof filteredRecords)[number] | null = null;
+    for (const r of filteredRecords) {
+      if ((r.accrual ?? 0) > 0 && r.ratio !== null) {
+        if (!best || r.ratio > (best.ratio ?? -Infinity)) {
+          best = r;
+        }
+      }
+    }
+    if (best && best.ratio !== null) {
+      text += ` Tahsilat/tahakkuk oranı en yüksek il ${formatPercent(best.ratio)} ile ${formatProvinceName(best.province)} oldu.`;
+    }
+
+    const updatedText = configRes?.updated_on
+      ? ` · Güncelleme: ${formatDate(configRes.updated_on)}`
+      : '';
+    const meta = `Kaynak: T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü · Kalem: ${activeCategoryName} · Dönem: ${shortPeriod} (kümülatif)${updatedText}`;
+
+    return { text, meta };
+  }, [
+    calculatedSummary,
+    selectedYear,
+    activeMonth,
+    filteredRecords,
+    selectedRegion,
+    activeCategoryName,
+    configRes?.updated_on,
+  ]);
 
   const isAppInitializing =
     (bootstrapLoading && !bootstrapData) || yearsLoading || (configLoading && !configRes);
@@ -608,6 +688,33 @@ function App() {
           onMetricClick={handleMetricClick}
         />
 
+        {/* 1b. Tarihli ve Alıntılanabilir Özet (O2) */}
+        <section
+          aria-labelledby="home-summary-heading"
+          aria-busy={isDataLoading}
+          className="bg-white border border-[#D9D4C9] rounded-[4px] px-5 py-3.5"
+        >
+          <h2
+            id="home-summary-heading"
+            className="text-sm font-bold text-[#1E242B] tracking-tight"
+          >
+            Hangi il ne kadar vergi ödüyor?
+          </h2>
+          {isDataLoading || !summaryNarrative ? (
+            <div className="mt-1.5 min-h-[3.25rem] flex flex-col gap-1.5">
+              <div className="h-4 w-full bg-[#EFECE4] rounded-[2px] motion-safe:animate-pulse" />
+              <div className="h-4 w-3/4 bg-[#EFECE4] rounded-[2px] motion-safe:animate-pulse" />
+            </div>
+          ) : (
+            <div className="mt-1.5 space-y-1">
+              <p className="text-[13px] sm:text-sm leading-relaxed text-[#1E242B]">
+                {summaryNarrative.text}
+              </p>
+              <p className="text-xs text-[#525A63]">{summaryNarrative.meta}</p>
+            </div>
+          )}
+        </section>
+
         {/* 2. Asimetrik 8:4 Harita ve İl İnceleme/Kıyaslama Izgarası */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start lg:items-stretch">
           <div className="lg:col-span-8">
@@ -719,7 +826,9 @@ function App() {
                 tarafından yayımlanan genel bütçe gelirlerinin 81 il bazındaki yıllık ve aylık
                 istatistiklerini interaktif harita ve karşılaştırmalı tablolarla sunar. Aylık
                 rakamlar kümülatiftir: &quot;Kasım&quot; seçimi, yılbaşından kasım sonuna kadarki
-                toplamı gösterir.
+                toplamı gösterir. Vergi Gelirleri ile Genel Bütçe Gelirleri farklıdır; Genel Bütçe
+                Gelirleri vergi dışındaki gelirleri de içerdiğinden iki kalemde il sıralaması
+                değişebilir.
               </p>
             </div>
 

@@ -13,6 +13,7 @@ pub struct AppCache {
     pub years: Cache<(), Vec<i64>>,
     pub config: Cache<i64, ConfigResponse>,
     pub data: Cache<(i64, String, Option<String>), DataResponse>,
+    pub home_ssr: Cache<(), String>,
 }
 
 impl AppCache {
@@ -30,6 +31,10 @@ impl AppCache {
                 .time_to_live(Duration::from_secs(600))
                 .max_capacity(5000)
                 .build(),
+            home_ssr: Cache::builder()
+                .time_to_live(Duration::from_secs(600))
+                .max_capacity(2)
+                .build(),
         }
     }
 
@@ -37,6 +42,7 @@ impl AppCache {
         self.years.invalidate_all();
         self.config.invalidate_all();
         self.data.invalidate_all();
+        self.home_ssr.invalidate_all();
     }
 }
 

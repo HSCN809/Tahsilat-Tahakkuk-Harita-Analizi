@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, ChevronUp, ChevronDown } from 'lucide-react';
+import { Search, ChevronUp, ChevronDown, Check } from 'lucide-react';
 import type { ProvinceRecord, SortColumn, SortDirection, Category } from '../types';
 import { formatCurrency, formatPercent, getRatioTone } from '../utils/format';
 import { findRegionForProvince, formatProvinceName, normalizeProvinceName } from '../utils/provinces';
@@ -230,6 +230,7 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
             ) : (
               sortedRecords.map((record, index) => {
                 const normalized = normalizeProvinceName(record.province);
+                const displayName = formatProvinceName(record.province);
                 const isSelected = selectedSet.has(normalized);
                 const region = findRegionForProvince(record.province) ?? '—';
                 const ratioTone = getRatioTone(record.ratio).textClass;
@@ -248,18 +249,36 @@ export const ProvinceLedger: React.FC<ProvinceLedgerProps> = ({
                   >
                     <td className="py-2.5 px-2 sm:px-3 text-center text-xs text-[#525A63]">{index + 1}</td>
                     <td className="py-2.5 px-2 sm:px-3 font-semibold text-[#1E242B]">
-                      <button
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectProvince(normalized, e.ctrlKey || e.metaKey);
-                        }}
-                        className="text-left cursor-pointer hover:underline rounded-[2px]"
-                      >
-                        {formatProvinceName(record.province).toLocaleUpperCase('tr-TR')}
-                      </button>
-                      <span className="mt-0.5 block sm:hidden text-[0.6875rem] font-normal text-[#525A63]">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          aria-pressed={isSelected}
+                          aria-label={`${displayName} ilini haritada ${isSelected ? 'kaldır' : 'seç'}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectProvince(normalized, e.ctrlKey || e.metaKey);
+                          }}
+                          className={`w-6 h-6 shrink-0 inline-flex items-center justify-center rounded-[2px] border transition-colors duration-150 cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#9E2A2B] border-[#9E2A2B] text-white'
+                              : 'bg-[#FAF9F6] border-[#C8C1B4] text-transparent hover:border-[#1E242B]'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                        </button>
+                        {region !== '—' ? (
+                          <a
+                            href={`/il/${normalized}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-left hover:text-[#9E2A2B] hover:underline rounded-[2px]"
+                          >
+                            {displayName.toLocaleUpperCase('tr-TR')}
+                          </a>
+                        ) : (
+                          <span>{displayName.toLocaleUpperCase('tr-TR')}</span>
+                        )}
+                      </div>
+                      <span className="mt-0.5 pl-8 block sm:hidden text-[0.6875rem] font-normal text-[#525A63]">
                         Tahakkuk: <span className="whitespace-nowrap">{formatCurrency(record.accrual)}</span>
                       </span>
                     </td>

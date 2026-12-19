@@ -8,9 +8,9 @@ use crate::security::AppError;
 use crate::state::AppState;
 
 const SITE: &str = "https://turkiye-vergi-atlasi.up.railway.app";
-const SOURCE: &str = "https://muhasebat.hmb.gov.tr/genel-butce-gelirlerinin-iller-itibariyle-tahakkuk-ve-tahsilati-2004-2026";
+pub(crate) const SOURCE: &str = "https://muhasebat.hmb.gov.tr/genel-butce-gelirlerinin-iller-itibariyle-tahakkuk-ve-tahsilati-2004-2026";
 
-const MONTHS: [&str; 12] = [
+pub(crate) const MONTHS: [&str; 12] = [
     "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
     "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
@@ -70,7 +70,7 @@ pub fn slug(name: &str) -> String {
     .to_string()
 }
 
-fn find(wanted: &str) -> Option<(&'static str, &'static str)> {
+pub(crate) fn find(wanted: &str) -> Option<(&'static str, &'static str)> {
     PROVINCES
         .iter()
         .flat_map(|(region, names)| names.iter().map(move |name| (*region, *name)))
@@ -78,7 +78,7 @@ fn find(wanted: &str) -> Option<(&'static str, &'static str)> {
 }
 
 /// Türkçe sayı yazımı: 1234.5 -> "1.234,5"
-fn tr(value: f64, decimals: usize) -> String {
+pub(crate) fn tr(value: f64, decimals: usize) -> String {
     let text = format!("{:.*}", decimals, value.abs());
     let (whole, fraction) = text.split_once('.').unwrap_or((&text, ""));
     let mut out = String::new();
@@ -126,7 +126,7 @@ fn ranked(conn: &Connection, year: i64, category: &str, month: &str) -> Result<V
     Ok(rows)
 }
 
-fn percent(part: f64, whole: f64) -> f64 {
+pub(crate) fn percent(part: f64, whole: f64) -> f64 {
     if whole > 0.0 { part / whole * 100.0 } else { 0.0 }
 }
 
@@ -156,7 +156,7 @@ fn stats(year: i64, rows: &[Row], slug: &str) -> Option<Stats> {
 }
 
 /// "2026-12-16" -> "16 Aralık 2026"
-fn long_date(iso: &str) -> Option<String> {
+pub(crate) fn long_date(iso: &str) -> Option<String> {
     let mut parts = iso.splitn(3, '-').map(|p| p.parse::<usize>().ok());
     let (year, month, day) = (parts.next()??, parts.next()??, parts.next()??);
     Some(format!("{day} {} {year}", MONTHS.get(month.checked_sub(1)?)?))

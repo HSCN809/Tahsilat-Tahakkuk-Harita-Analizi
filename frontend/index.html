@@ -139,8 +139,9 @@
     </script>
   </head>
   <body>
-    <!-- #root içeriği arama motorları ve JS yüklenene kadar görünür; React ilk render'da bunu siler. -->
+    <!-- #root içeriği Nginx SSI ile güncel 81 il verisiyle değiştirilir; backend yanıt vermezse home_fallback görünür. React ilk render'da bunu devralır. -->
     <div id="root">
+      <!--# block name="home_fallback" -->
       <main style="padding: 2rem; font-family: sans-serif; background-color: #F7F5F0; color: #1E242B; min-height: 100vh; max-width: 48rem; margin: 0 auto;">
         <h1 style="font-size: 2rem; font-weight: 700; margin: 0 0 1rem;">Türkiye Vergi Atlası</h1>
         <p>Türkiye genelinde 81 ilin vergi gelirleri, tahsilat ve tahakkuk oranlarını gösteren interaktif harita ve grafik analiz platformu.</p>
@@ -167,6 +168,8 @@
         <p>Bu site çerez ve ziyaretçi izleme aracı kullanmaz.</p>
         <noscript><p>Bu uygulamayı kullanmak için tarayıcınızda JavaScript'i etkinleştirmeniz gerekmektedir.</p></noscript>
       </main>
+      <!--# endblock -->
+      <!--# include virtual="/_ssr/home" stub="home_fallback" -->
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
