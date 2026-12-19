@@ -164,6 +164,9 @@ function initHome(bootstrap: BootstrapResponse): void {
       selectedProvinces = selectedProvinces.includes(slug)
         ? selectedProvinces.filter((p) => p !== slug)
         : [...selectedProvinces, slug];
+      if (multi && selectedProvinces.length > 1) {
+        compareMode = true;
+      }
     } else if (selectedProvinces.length === 1 && selectedProvinces[0] === slug) {
       selectedProvinces = [];
     } else {
