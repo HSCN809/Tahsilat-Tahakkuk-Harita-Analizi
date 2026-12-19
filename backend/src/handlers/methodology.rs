@@ -115,6 +115,7 @@ pub(crate) fn render(conn: &Connection) -> Result<String, AppError> {
 <main id="icerik" class="meto">
 <nav aria-label="Konum">
 <p><a href="/">Türkiye haritası</a> <span>›</span> <b>Metodoloji ve Hakkında</b></p>
+<a class="git" href="/">Türkiye haritasına dön</a>
 </nav>
 <section class="pan">
 <h1>Metodoloji ve Veri Notları</h1>
@@ -177,7 +178,6 @@ pub(crate) fn render(conn: &Connection) -> Result<String, AppError> {
 <p>Veri hatası bildirimi, soru ve önerileriniz için: <a href="mailto:ohuseyinberat@gmail.com">ohuseyinberat@gmail.com</a></p>
 <p><strong>Gizlilik:</strong> Bu site çerez ve ziyaretçi izleme aracı kullanmaz.</p>
 </section>
-<p class="don"><a class="git" href="/">Türkiye haritasına dön</a></p>
 </main>
 <footer><div><span>Kaynak: <a href="{SOURCE}" target="_blank" rel="noopener noreferrer">T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü</a></span><span>Türkiye Vergi Atlası resmî bir kurum sitesi değildir.</span></div></footer>
 </body>
@@ -221,6 +221,10 @@ mod tests {
         assert!(empty_html.contains("Hüseyin Berat Özen"));
         assert!(empty_html.contains("ohuseyinberat@gmail.com"));
         assert!(empty_html.contains("çerez ve ziyaretçi izleme aracı kullanmaz"));
+        let nav_end = empty_html.find("</nav>").unwrap();
+        let nav_html = &empty_html[empty_html.find(r#"<nav aria-label="Konum">"#).unwrap()..nav_end];
+        assert!(nav_html.contains(r#"<a class="git" href="/">Türkiye haritasına dön</a>"#));
+        assert!(!empty_html.contains(r#"<p class="don">"#));
 
         // Veri varken dinamik dönem görünmeli
         conn.execute_batch(
