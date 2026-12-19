@@ -19,6 +19,11 @@ const TURKIYE_SVG: &str = include_str!("turkiye.svg");
 const COLOR_LOW: (f64, f64, f64) = (158.0, 42.0, 43.0);
 const COLOR_MID: (f64, f64, f64) = (201.0, 162.0, 94.0);
 const COLOR_HIGH: (f64, f64, f64) = (27.0, 107.0, 99.0);
+const COLOR_NEG_LIGHT: (f64, f64, f64) = (143.0, 164.0, 190.0);
+const COLOR_NEG_DEEP: (f64, f64, f64) = (43.0, 76.0, 126.0);
+const COLOR_ZERO: &str = "#B5AEA0";
+const FILL_NO_DATA: &str = "url(#map-nodata-pattern)";
+const ZERO_EPS: f64 = 1e-6;
 
 fn map_paths() -> &'static [(&'static str, &'static str)] {
     static PATHS: OnceLock<Vec<(&'static str, &'static str)>> = OnceLock::new();
@@ -106,9 +111,18 @@ fn interpolate_rgb(c1: (f64, f64, f64), c2: (f64, f64, f64), factor: f64) -> Str
     format!("rgb({r}, {g}, {b})")
 }
 
-fn choropleth_color(collection: f64, max_collection: f64) -> String {
-    if collection <= 0.0 || max_collection <= 0.0 {
-        return "#E5E0D4".to_string();
+fn choropleth_color(collection: f64, min_neg_collection: f64, max_collection: f64) -> String {
+    if collection < -ZERO_EPS {
+        let max_neg_abs = min_neg_collection.abs();
+        let factor = if max_neg_abs > 0.0 {
+            collection.abs().ln_1p() / max_neg_abs.ln_1p()
+        } else {
+            1.0
+        };
+        return interpolate_rgb(COLOR_NEG_LIGHT, COLOR_NEG_DEEP, factor);
+    }
+    if collection <= ZERO_EPS || max_collection <= ZERO_EPS {
+        return COLOR_ZERO.to_string();
     }
     let factor = collection.ln_1p() / max_collection.ln_1p();
     if factor < 0.5 {
@@ -223,11 +237,17 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
         .collect();
     rows.sort_by(|a, b| b.collection.total_cmp(&a.collection));
 
-    let max_collection = rows
+    let min_neg_collection = rows
         .iter()
         .map(|r| r.collection)
-        .fold(0.0f64, f64::max)
-        .max(1.0);
+        .fold(0.0f64, f64::min);
+    let max_pos_collection = rows
+        .iter()
+        .map(|r| r.collection)
+        .fold(0.0f64, f64::max);
+    let has_neg_col = min_neg_collection < -ZERO_EPS;
+    let has_pos_col = max_pos_collection > ZERO_EPS;
+    let max_collection = if has_pos_col { max_pos_collection } else { 0.0 };
 
     let row_by_slug: HashMap<&str, &HomeProvinceRow> =
         rows.iter().map(|r| (r.slug.as_str(), r)).collect();
@@ -390,16 +410,26 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
         .collect();
 
     // Harita SVG yolları (81 il önceden boyalı)
+    let mut map_has_zero = false;
+    let mut map_has_nodata = false;
     let mut map_paths_html = String::with_capacity(64 * 1024);
     for &(id, d) in map_paths() {
         let display_name = find(id).map_or(id, |(_, n)| n);
         let safe_name = escape_html(display_name);
         let (fill, metric_aria) = match row_by_slug.get(id) {
-            Some(row) => (
-                choropleth_color(row.collection, max_collection),
-                format_currency(row.collection),
-            ),
-            None => ("#E5E0D4".to_string(), "veri yok".to_string()),
+            Some(row) => {
+                if row.collection.abs() <= ZERO_EPS {
+                    map_has_zero = true;
+                }
+                (
+                    choropleth_color(row.collection, min_neg_collection, max_collection),
+                    format_currency(row.collection),
+                )
+            }
+            None => {
+                map_has_nodata = true;
+                (FILL_NO_DATA.to_string(), "veri yok".to_string())
+            }
         };
         map_paths_html.push_str(&format!(
             r##"<path data-slug="{id}" data-name="{safe_name}" d="{d}" tabindex="0" role="button" aria-pressed="false" aria-label="{safe_name}: {metric_aria}" aria-describedby="map-interaction-hint" fill="{fill}" fill-opacity="1" stroke="#FFFFFF" stroke-width="0.85" class="map-province-path"/>"##
@@ -465,7 +495,25 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
         data: Some(data),
     };
     let bootstrap_json = json_for_script(&bootstrap)?;
-    let max_collection_text = format_currency(max_collection);
+    let is_diverging_map = has_neg_col && has_pos_col;
+    let legend_scale_cls = if is_diverging_map { "legend-scale has-zero-tick" } else { "legend-scale" };
+    let legend_bar_cls = if is_diverging_map {
+        "legend-bar forced-colors-data is-diverging"
+    } else if has_neg_col {
+        "legend-bar forced-colors-data is-negative-only"
+    } else if !has_pos_col {
+        "legend-bar forced-colors-data is-zero-only"
+    } else {
+        "legend-bar forced-colors-data"
+    };
+    let legend_min_cls = if has_neg_col { "legend-bound tabular-nums is-negative" } else { "legend-bound tabular-nums" };
+    let legend_min_text = if has_neg_col { format_currency(min_neg_collection) } else { "0 ₺".to_string() };
+    let max_collection_text = if has_pos_col { format_currency(max_collection) } else { "0 ₺".to_string() };
+    let legend_zero_hidden = if is_diverging_map { "" } else { " hidden" };
+    let swatch_neg_hidden = if has_neg_col { "" } else { " hidden" };
+    let swatch_zero_hidden = if map_has_zero { "" } else { " hidden" };
+    let swatch_nodata_hidden = if map_has_nodata { "" } else { " hidden" };
+    let swatches_hidden = if has_neg_col || map_has_zero || map_has_nodata { "" } else { " hidden" };
     let cat_count = config.categories.len();
 
     Ok(format!(
@@ -771,6 +819,12 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
             <div id="map-canvas" class="map-canvas">
               <div id="map-province-tooltip" role="tooltip" class="map-tooltip" hidden></div>
               <svg id="map-svg" viewBox="2 11 797 338" class="map-svg forced-colors-data" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Türkiye il bazında vergi haritası">
+                <defs>
+                  <pattern id="map-nodata-pattern" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                    <rect width="6" height="6" fill="#EFECE4" />
+                    <line x1="0" y1="0" x2="0" y2="6" stroke="#DDD7C9" stroke-width="1" />
+                  </pattern>
+                </defs>
                 <g id="map-paths">{map_paths_html}</g>
                 <g id="map-overlays" pointer-events="none" aria-hidden="true"></g>
               </svg>
@@ -785,11 +839,21 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
             </div>
 
             <div class="map-legend">
-              <span id="map-legend-title" class="legend-title">Tahsilat Tutarı Ölçeği (log)</span>
-              <div class="legend-scale">
-                <span id="map-legend-min" class="legend-bound tabular-nums">0 ₺</span>
-                <div class="legend-bar forced-colors-data"></div>
-                <span id="map-legend-max" class="legend-bound tabular-nums nowrap">{max_collection_text}</span>
+              <div class="legend-top">
+                <span id="map-legend-title" class="legend-title">Tahsilat Tutarı Ölçeği (log)</span>
+                <div id="map-legend-scale" class="{legend_scale_cls}">
+                  <span id="map-legend-min" class="{legend_min_cls}">{legend_min_text}</span>
+                  <div class="legend-bar-wrap">
+                    <div id="map-legend-bar" class="{legend_bar_cls}"></div>
+                    <span id="map-legend-zero" class="legend-zero tabular-nums"{legend_zero_hidden}>0 ₺</span>
+                  </div>
+                  <span id="map-legend-max" class="legend-bound tabular-nums nowrap">{max_collection_text}</span>
+                </div>
+              </div>
+              <div id="map-legend-swatches" class="legend-swatches"{swatches_hidden}>
+                <span id="map-legend-swatch-neg" class="legend-swatch-item"{swatch_neg_hidden}><span class="legend-swatch legend-swatch-neg" aria-hidden="true"></span>Eksi (iade / mahsup)</span>
+                <span id="map-legend-swatch-zero" class="legend-swatch-item"{swatch_zero_hidden}><span class="legend-swatch legend-swatch-zero" aria-hidden="true"></span>0 ₺</span>
+                <span id="map-legend-swatch-nodata" class="legend-swatch-item"{swatch_nodata_hidden}><span class="legend-swatch legend-swatch-nodata" aria-hidden="true"></span>Veri yok</span>
               </div>
             </div>
           </section>

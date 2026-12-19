@@ -4,9 +4,14 @@ import type { MapType, ProvinceRecord } from '../types';
 import { ICON_CHECK, escapeHtml } from './icons';
 
 const DEFAULT_VIEWBOX = '2 11 797 338';
+const EPS = 1e-6;
 const COLOR_LOW: [number, number, number] = [158, 42, 43];
 const COLOR_MID: [number, number, number] = [201, 162, 94];
 const COLOR_HIGH: [number, number, number] = [27, 107, 99];
+const COLOR_NEG_LIGHT: [number, number, number] = [143, 164, 190];
+const COLOR_NEG_DEEP: [number, number, number] = [43, 76, 126];
+const COLOR_ZERO = '#B5AEA0';
+const FILL_NO_DATA = 'url(#map-nodata-pattern)';
 const trCollator = new Intl.Collator('tr-TR', { sensitivity: 'base' });
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -50,6 +55,13 @@ export class MapView {
   private legendTitle = document.getElementById('map-legend-title')!;
   private legendMin = document.getElementById('map-legend-min')!;
   private legendMax = document.getElementById('map-legend-max')!;
+  private legendScale: HTMLElement | null = null;
+  private legendBar: HTMLElement | null = null;
+  private legendZero: HTMLElement | null = null;
+  private legendSwatches: HTMLElement | null = null;
+  private swatchNeg: HTMLElement | null = null;
+  private swatchZero: HTMLElement | null = null;
+  private swatchNoData: HTMLElement | null = null;
   private metricButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-map-type]'));
   private pathBySlug = new Map<string, SVGPathElement>();
 
@@ -72,7 +84,94 @@ export class MapView {
       const s = el.dataset.slug;
       if (s) this.pathBySlug.set(s, el);
     });
+    this.ensureNoDataPattern();
+    this.ensureLegendDom();
     this.bindEvents();
+  }
+
+  private ensureNoDataPattern(): void {
+    if (this.svg.querySelector('#map-nodata-pattern')) return;
+    const defs = document.createElementNS(SVG_NS, 'defs');
+    const pattern = document.createElementNS(SVG_NS, 'pattern');
+    pattern.setAttribute('id', 'map-nodata-pattern');
+    pattern.setAttribute('width', '6');
+    pattern.setAttribute('height', '6');
+    pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+    pattern.setAttribute('patternTransform', 'rotate(45)');
+
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('width', '6');
+    rect.setAttribute('height', '6');
+    rect.setAttribute('fill', '#EFECE4');
+
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', '0');
+    line.setAttribute('y1', '0');
+    line.setAttribute('x2', '0');
+    line.setAttribute('y2', '6');
+    line.setAttribute('stroke', '#DDD7C9');
+    line.setAttribute('stroke-width', '1');
+
+    pattern.append(rect, line);
+    defs.appendChild(pattern);
+    this.svg.prepend(defs);
+  }
+
+  private ensureLegendDom(): void {
+    const legendEl = this.legendTitle.closest<HTMLElement>('.map-legend');
+    this.legendScale =
+      document.getElementById('map-legend-scale') ??
+      legendEl?.querySelector<HTMLElement>('.legend-scale') ??
+      null;
+
+    if (legendEl && !legendEl.querySelector('.legend-top') && this.legendScale) {
+      const top = document.createElement('div');
+      top.className = 'legend-top';
+      legendEl.prepend(top);
+      top.append(this.legendTitle, this.legendScale);
+    }
+
+    this.legendBar =
+      document.getElementById('map-legend-bar') ??
+      this.legendScale?.querySelector<HTMLElement>('.legend-bar') ??
+      null;
+
+    if (this.legendBar) {
+      let wrap = this.legendBar.parentElement;
+      if (!wrap?.classList.contains('legend-bar-wrap')) {
+        wrap = document.createElement('div');
+        wrap.className = 'legend-bar-wrap';
+        this.legendBar.before(wrap);
+        wrap.appendChild(this.legendBar);
+      }
+      this.legendZero = document.getElementById('map-legend-zero');
+      if (!this.legendZero) {
+        this.legendZero = document.createElement('span');
+        this.legendZero.id = 'map-legend-zero';
+        this.legendZero.className = 'legend-zero tabular-nums';
+        this.legendZero.hidden = true;
+        this.legendZero.textContent = '0 ₺';
+        wrap.appendChild(this.legendZero);
+      }
+    }
+
+    this.legendSwatches = document.getElementById('map-legend-swatches');
+    if (!this.legendSwatches && legendEl) {
+      const swatches = document.createElement('div');
+      swatches.id = 'map-legend-swatches';
+      swatches.className = 'legend-swatches';
+      swatches.hidden = true;
+      swatches.innerHTML =
+        `<span id="map-legend-swatch-neg" class="legend-swatch-item" hidden><span class="legend-swatch legend-swatch-neg" aria-hidden="true"></span>Eksi (iade / mahsup)</span>` +
+        `<span id="map-legend-swatch-zero" class="legend-swatch-item" hidden><span class="legend-swatch legend-swatch-zero" aria-hidden="true"></span>0 ₺</span>` +
+        `<span id="map-legend-swatch-nodata" class="legend-swatch-item" hidden><span class="legend-swatch legend-swatch-nodata" aria-hidden="true"></span>Veri yok</span>`;
+      legendEl.appendChild(swatches);
+      this.legendSwatches = swatches;
+    }
+
+    this.swatchNeg = document.getElementById('map-legend-swatch-neg');
+    this.swatchZero = document.getElementById('map-legend-swatch-zero');
+    this.swatchNoData = document.getElementById('map-legend-swatch-nodata');
   }
 
   private getBounds(): DOMRect {
@@ -191,11 +290,18 @@ export class MapView {
   private showTooltip(slug: string, name: string, x: number, y: number, alignLeft: boolean, alignTop: boolean): void {
     const record = this.recordsMap.get(slug);
     const title = escapeHtml(formatProvinceName(name).toLocaleUpperCase('tr-TR'));
-    const body = record
-      ? `<div class="tt-row"><span class="tt-label">Tahakkuk:</span><span class="tt-val tabular-nums">${formatCurrency(record.accrual)}</span></div>` +
-        `<div class="tt-row"><span class="tt-label">Tahsilat:</span><span class="tt-val tabular-nums">${formatCurrency(record.collection)}</span></div>` +
-        `<div class="tt-ratio ${getRatioTone(record.ratio).textClass}"><span>Oran:</span><span class="tabular-nums">${formatPercent(record.ratio ?? 0)}</span></div>`
-      : `<span class="tt-label">Bu dönem için veri yok</span>`;
+    let body = `<span class="tt-label">Bu dönem için veri yok</span>`;
+    if (record) {
+      const accNeg = record.accrual !== null && record.accrual < -EPS ? ' tone-neg' : '';
+      const colNeg = record.collection !== null && record.collection < -EPS ? ' tone-neg' : '';
+      const ratioTone =
+        record.ratio !== null && record.ratio < -EPS ? 'tone-neg' : getRatioTone(record.ratio).textClass;
+      const ratioText = record.ratio !== null ? formatPercent(record.ratio) : '—';
+      body =
+        `<div class="tt-row"><span class="tt-label">Tahakkuk:</span><span class="tt-val tabular-nums${accNeg}">${formatCurrency(record.accrual)}</span></div>` +
+        `<div class="tt-row"><span class="tt-label">Tahsilat:</span><span class="tt-val tabular-nums${colNeg}">${formatCurrency(record.collection)}</span></div>` +
+        `<div class="tt-ratio ${ratioTone}"><span>Oran:</span><span class="tabular-nums">${ratioText}</span></div>`;
+    }
     this.tooltip.innerHTML = `<span class="tt-title">${title}</span>${body}`;
     const tx = alignLeft ? x - 14 : x + 14;
     const ty = alignTop ? y - 12 : Math.max(8, y + 12);
@@ -243,13 +349,22 @@ export class MapView {
       this.recordsMap.set(normalizeProvinceName(r.province), r);
     }
 
-    const maxVal =
-      state.mapType === 'ratio'
-        ? 100
-        : state.records.reduce((max, r) => {
-            const v = state.mapType === 'tahsilat' ? r.collection : r.accrual;
-            return v !== null && v > max ? v : max;
-          }, 0) || 1;
+    let minNegVal = 0;
+    let maxPosVal = state.mapType === 'ratio' ? 100 : 0;
+    for (const r of state.records) {
+      const v =
+        state.mapType === 'ratio'
+          ? r.ratio
+          : state.mapType === 'tahsilat'
+            ? r.collection
+            : r.accrual;
+      if (v === null || Number.isNaN(v)) continue;
+      if (v < -EPS) minNegVal = Math.min(minNegVal, v);
+      if (state.mapType !== 'ratio' && v > EPS) maxPosVal = Math.max(maxPosVal, v);
+    }
+    const hasNeg = minNegVal < -EPS;
+    const hasPos = state.mapType === 'ratio' ? true : maxPosVal > EPS;
+    const maxNegAbs = hasNeg ? Math.abs(minNegVal) : 0;
 
     const selectedSet = new Set(state.selectedProvinces);
     const allowedRegion = state.selectedRegion === 'Tüm Ülke' ? null : REGIONS[state.selectedRegion] ?? [];
@@ -289,17 +404,9 @@ export class MapView {
       btn.classList.toggle('is-active', active);
     }
 
-    // Legend
-    this.legendTitle.textContent =
-      state.mapType === 'ratio'
-        ? 'Tahsilat Oranı Ölçeği'
-        : state.mapType === 'tahsilat'
-          ? 'Tahsilat Tutarı Ölçeği (log)'
-          : 'Tahakkuk Tutarı Ölçeği (log)';
-    this.legendMin.textContent = state.mapType === 'ratio' ? '%0' : '0 ₺';
-    this.legendMax.textContent = state.mapType === 'ratio' ? '%100' : formatCurrency(maxVal);
-
     // Paths color, visibility, ARIA, and region zoom bbox
+    let hasZero = false;
+    let hasNoData = false;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -311,29 +418,45 @@ export class MapView {
       if (!visible) continue;
 
       const record = this.recordsMap.get(s);
-      let fill = '#E5E0D4';
-      if (record) {
-        if (state.mapType === 'ratio') {
-          const factor = (record.ratio ?? 0) / 100;
-          fill = factor < 0.5 ? interpolateColor(COLOR_LOW, COLOR_MID, factor * 2) : interpolateColor(COLOR_MID, COLOR_HIGH, (factor - 0.5) * 2);
+      let fill = FILL_NO_DATA;
+      let metricAria = 'veri yok';
+
+      if (!record) {
+        hasNoData = true;
+      } else if (state.mapType === 'ratio') {
+        if (record.ratio === null || Number.isNaN(record.ratio)) {
+          hasNoData = true;
+        } else if (record.ratio < -EPS) {
+          const negFactor = maxNegAbs > 0 ? Math.log1p(Math.abs(record.ratio)) / Math.log1p(maxNegAbs) : 1;
+          fill = interpolateColor(COLOR_NEG_LIGHT, COLOR_NEG_DEEP, negFactor);
+          metricAria = formatPercent(record.ratio);
         } else {
-          const val = state.mapType === 'tahsilat' ? record.collection : record.accrual;
-          if (val && val > 0) {
-            const factor = Math.log1p(val) / Math.log1p(maxVal);
-            fill = factor < 0.5 ? interpolateColor(COLOR_LOW, COLOR_MID, factor * 2) : interpolateColor(COLOR_MID, COLOR_HIGH, (factor - 0.5) * 2);
-          }
+          const factor = Math.max(0, Math.min(1, record.ratio / 100));
+          fill = factor < 0.5 ? interpolateColor(COLOR_LOW, COLOR_MID, factor * 2) : interpolateColor(COLOR_MID, COLOR_HIGH, (factor - 0.5) * 2);
+          metricAria = formatPercent(record.ratio);
+        }
+      } else {
+        const val = state.mapType === 'tahsilat' ? record.collection : record.accrual;
+        if (val === null || Number.isNaN(val)) {
+          hasNoData = true;
+        } else if (Math.abs(val) <= EPS) {
+          hasZero = true;
+          fill = COLOR_ZERO;
+          metricAria = formatCurrency(0);
+        } else if (val < -EPS) {
+          const negFactor = maxNegAbs > 0 ? Math.log1p(Math.abs(val)) / Math.log1p(maxNegAbs) : 1;
+          fill = interpolateColor(COLOR_NEG_LIGHT, COLOR_NEG_DEEP, negFactor);
+          metricAria = formatCurrency(val);
+        } else {
+          const posFactor = maxPosVal > 0 ? Math.log1p(val) / Math.log1p(maxPosVal) : 1;
+          fill = posFactor < 0.5 ? interpolateColor(COLOR_LOW, COLOR_MID, posFactor * 2) : interpolateColor(COLOR_MID, COLOR_HIGH, (posFactor - 0.5) * 2);
+          metricAria = formatCurrency(val);
         }
       }
 
       const isSelected = selectedSet.has(s);
       const isDimmed = selectedSet.size > 0 && !isSelected;
       const displayName = formatProvinceName(path.dataset.name || s);
-      const metricAria =
-        record && state.mapType === 'ratio'
-          ? formatPercent(record.ratio ?? 0)
-          : record
-            ? formatCurrency(state.mapType === 'tahsilat' ? record.collection : record.accrual)
-            : 'veri yok';
 
       path.setAttribute('fill', fill);
       path.setAttribute('fill-opacity', isDimmed ? '0.55' : '1');
@@ -350,6 +473,48 @@ export class MapView {
         }
       }
     }
+
+    // Legend (updated after path loop so zero/no-data flags reflect visible provinces)
+    const isDiverging = hasNeg && hasPos;
+    const isNegOnly = hasNeg && !hasPos;
+    const isZeroOnly = !hasNeg && !hasPos;
+
+    this.legendTitle.textContent =
+      state.mapType === 'ratio'
+        ? 'Tahsilat Oranı Ölçeği'
+        : state.mapType === 'tahsilat'
+          ? 'Tahsilat Tutarı Ölçeği (log)'
+          : 'Tahakkuk Tutarı Ölçeği (log)';
+
+    if (this.legendBar) {
+      this.legendBar.classList.toggle('is-diverging', isDiverging);
+      this.legendBar.classList.toggle('is-negative-only', isNegOnly);
+      this.legendBar.classList.toggle('is-zero-only', isZeroOnly);
+    }
+
+    this.legendMin.textContent = hasNeg
+      ? state.mapType === 'ratio'
+        ? formatPercent(minNegVal)
+        : formatCurrency(minNegVal)
+      : state.mapType === 'ratio'
+        ? '%0'
+        : '0 ₺';
+    this.legendMin.classList.toggle('is-negative', hasNeg);
+
+    this.legendMax.textContent =
+      state.mapType === 'ratio' ? '%100' : hasPos ? formatCurrency(maxPosVal) : '0 ₺';
+
+    if (this.legendZero) {
+      this.legendZero.textContent = state.mapType === 'ratio' ? '%0' : '0 ₺';
+      this.legendZero.hidden = !isDiverging;
+    }
+    this.legendScale?.classList.toggle('has-zero-tick', isDiverging);
+
+    const showZeroSwatch = hasZero && state.mapType !== 'ratio';
+    if (this.swatchNeg) this.swatchNeg.hidden = !hasNeg;
+    if (this.swatchZero) this.swatchZero.hidden = !showZeroSwatch;
+    if (this.swatchNoData) this.swatchNoData.hidden = !hasNoData;
+    if (this.legendSwatches) this.legendSwatches.hidden = !(hasNeg || showZeroSwatch || hasNoData);
 
     if (allowedRegion && Number.isFinite(minX)) {
       const w = maxX - minX;
