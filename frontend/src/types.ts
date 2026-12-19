@@ -1,5 +1,3 @@
-import type { FeatureCollection, Geometry } from 'geojson';
-
 // --- Domain tipleri ---
 
 export interface Category {
@@ -22,16 +20,10 @@ export interface ProvinceRecord {
 
 export type MapType = 'tahsilat' | 'tahakkuk' | 'ratio';
 
-export type ModalMetric = 'accrual' | 'collection' | 'ratio';
-
 export type SortColumn = 'province' | 'accrual' | 'collection' | 'ratio';
 export type SortDirection = 'asc' | 'desc';
 
 // --- API yanıt tipleri ---
-
-export interface YearsResponse {
-  years: number[];
-}
 
 export interface ConfigResponse {
   year: number;
@@ -63,6 +55,3 @@ export interface FilesResponse {
   year: number;
   files: RawFileInfo[];
 }
-
-// GeoJSON Türkiye haritası — geojson tipleri ile
-export type TurkeyGeoJSON = FeatureCollection<Geometry, { name: string }>;

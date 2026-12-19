@@ -1,10 +1,10 @@
 export const formatCurrency = (rawVal: number | undefined | null): string => {
   if (rawVal === undefined || rawVal === null || isNaN(rawVal)) return '- ₺';
-  
-  // Multiply by 1000 because raw excel data is in "Bin TL"
+
+  // Raw excel data is in "Bin TL"
   const val = rawVal * 1000;
   const absVal = Math.abs(val);
-  
+
   if (absVal >= 1_000_000_000_000) {
     return `${(val / 1_000_000_000_000).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Trilyon ₺`;
   }
@@ -44,9 +44,9 @@ export const getRatioTone = (
   ratio: number | undefined | null
 ): { textClass: string; bgClass: string } => {
   if (ratio === undefined || ratio === null || isNaN(ratio)) {
-    return { textClass: 'text-[#1E242B]', bgClass: 'bg-[#525A63]' };
+    return { textClass: 'tone-neutral', bgClass: 'bg-neutral' };
   }
-  if (ratio >= 75) return { textClass: 'text-[#1B6B63]', bgClass: 'bg-[#1B6B63]' };
-  if (ratio >= 50) return { textClass: 'text-[#8A6518]', bgClass: 'bg-[#8A6518]' };
-  return { textClass: 'text-[#9E2A2B]', bgClass: 'bg-[#9E2A2B]' };
+  if (ratio >= 75) return { textClass: 'tone-high', bgClass: 'bg-high' };
+  if (ratio >= 50) return { textClass: 'tone-mid', bgClass: 'bg-mid' };
+  return { textClass: 'tone-low', bgClass: 'bg-low' };
 };

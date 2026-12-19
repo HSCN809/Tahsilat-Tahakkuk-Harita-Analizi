@@ -776,21 +776,29 @@ async fn test_province_page() {
     assert_eq!(get_text(app, "/il/%3Cscript%3E").await.0, StatusCode::NOT_FOUND);
 }
 
-/// İl listesi beş yerde duruyor; biri eksik kalırsa kırık bağlantı ya da boş harita olur.
+/// İl listesi dört yerde duruyor; biri eksik kalırsa kırık bağlantı ya da boş harita olur.
 #[test]
 fn test_province_list_matches_frontend_files() {
     use backend::handlers::province::{slug, PROVINCES};
-    let read = |path: &str| {
+    let read_fe = |path: &str| {
         std::fs::read_to_string(format!("{}/../frontend/{path}", env!("CARGO_MANIFEST_DIR"))).unwrap()
     };
-    let (sitemap, index, map, ts) =
-        (read("public/sitemap.xml"), read("index.html"), read("public/turkiye.svg"), read("src/utils/provinces.ts"));
+    let embedded_map = std::fs::read_to_string(format!(
+        "{}/src/handlers/turkiye.svg",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap();
+    let (sitemap, map, ts) = (
+        read_fe("public/sitemap.xml"),
+        read_fe("public/turkiye.svg"),
+        read_fe("src/utils/provinces.ts"),
+    );
+    assert_eq!(embedded_map, map, "backend turkiye.svg ile frontend turkiye.svg aynı olmalı");
     let names: Vec<&str> = PROVINCES.iter().flat_map(|(_, n)| n.iter().copied()).collect();
     assert_eq!(names.len(), 81);
     for name in names {
         let slug = slug(name);
         assert!(sitemap.contains(&format!("/il/{slug}</loc>")), "sitemap: {name}");
-        assert!(index.contains(&format!(r#"<a href="/il/{slug}">{name}</a>"#)), "index.html: {name}");
         assert!(map.contains(&format!(r#"<path id="{slug}""#)), "turkiye.svg: {name}");
         assert!(ts.contains(&format!("'{name}'")), "provinces.ts: {name}");
     }
@@ -817,12 +825,15 @@ async fn test_home_ssr_endpoint() {
     let (status, html) = get_text(app.clone(), "/_ssr/home").await;
     assert_eq!(status, StatusCode::OK);
     for expected in [
+        "<!doctype html>",
         "<h1>Türkiye Vergi Atlası</h1>",
         "Hangi il ne kadar vergi ödüyor?",
+        "id=\"initial-data\"",
+        "id=\"map-svg\"",
         "Afyonkarahisar",
         "Kahramanmaraş",
-        r#"<a href="/il/afyonkarahisar">"#,
-        r#"<a href="/il/kahramanmaras">"#,
+        r#"<a href="/il/afyonkarahisar""#,
+        r#"<a href="/il/kahramanmaras""#,
     ] {
         assert!(html.contains(expected), "SSR HTML içinde yok: {expected}");
     }

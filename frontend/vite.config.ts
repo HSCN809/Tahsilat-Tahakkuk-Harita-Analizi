@@ -1,40 +1,53 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import { defineConfig, type Plugin } from 'vite'
 
-// https://vite.dev/config/
+const DEV_ASSET_REWRITES: Record<string, string> = {
+  '/home.css': '/src/home.css?direct',
+  '/home.js': '/src/home.ts',
+  '/il.css': '/src/il.css?direct',
+  '/il.js': '/src/il.ts',
+}
+
+function ssrDevAssetsPlugin(): Plugin {
+  return {
+    name: 'ssr-dev-assets',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (!req.url) return next()
+        const [pathname, search] = req.url.split('?')
+        const target = DEV_ASSET_REWRITES[pathname]
+        if (target) {
+          req.url = search ? `${target}&${search}` : target
+        }
+        next()
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [ssrDevAssetsPlugin()],
   build: {
     rollupOptions: {
-      // il: backend'in ürettiği /il/... sayfalarının dosyaları; HTML onları sabit adla (/il.js, /il.css) çağırır.
-      input: { index: 'index.html', il: 'src/il.ts' },
+      input: { home: 'src/home.ts', il: 'src/il.ts' },
       output: {
-        entryFileNames: (chunk) => (chunk.name === 'il' ? 'il.js' : 'assets/[name]-[hash].js'),
-        assetFileNames: (asset) => (asset.names.includes('il.css') ? 'il.css' : 'assets/[name]-[hash][extname]'),
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return;
-          if (id.includes('react-dom') || id.includes('/react/') || id.includes('\\react\\')) {
-            return 'vendor-react';
-          }
-          if (id.includes('@tanstack/react-query')) {
-            return 'vendor-query';
-          }
-          if (id.includes('d3-')) {
-            return 'vendor-geo';
-          }
-          if (id.includes('zod')) {
-            return 'vendor-zod';
-          }
-          if (id.includes('lucide-react')) {
-            return 'vendor-icons';
-          }
+        entryFileNames: (chunk) =>
+          chunk.name === 'home' ? 'home.js' : chunk.name === 'il' ? 'il.js' : 'assets/[name]-[hash].js',
+        assetFileNames: (asset) => {
+          if (asset.names.includes('home.css')) return 'home.css'
+          if (asset.names.includes('il.css')) return 'il.css'
+          return 'assets/[name]-[hash][extname]'
         },
       },
     },
   },
   server: {
     proxy: {
+      '^/(\\?.*)?$': {
+        target: process.env.VITE_PROXY_TARGET || 'http://backend:8000',
+        changeOrigin: true,
+        rewrite: () => '/_ssr/home',
+      },
       '/api': {
         target: process.env.VITE_PROXY_TARGET || 'http://backend:8000',
         changeOrigin: true,
@@ -42,7 +55,7 @@ export default defineConfig({
       '/il/': {
         target: process.env.VITE_PROXY_TARGET || 'http://backend:8000',
         changeOrigin: true,
-      }
-    }
-  }
+      },
+    },
+  },
 })
