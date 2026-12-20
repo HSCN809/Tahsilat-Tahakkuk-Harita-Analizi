@@ -526,7 +526,6 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
 
     <!-- Temel SEO Meta Etiketleri -->
     <meta name="description" content="Hangi il ne kadar vergi ödüyor? 81 ilin vergi tahsilatı, tahakkuku ve tahsilat oranı interaktif haritada. Muhasebat verisi, 2004–2026, Excel indirme." />
-    <meta name="keywords" content="türkiye vergi atlası, vergi atlası, tahsilat tahakkuk, vergi gelirleri analizi, il bazında vergi, türkiye vergi haritası, maliye bakanlığı istatistikleri, 81 il vergi tahsilatı, bütçe gelirleri, vergi performans analizi, interaktif türkiye haritası, hazine maliye verileri" />
     <meta name="author" content="Türkiye Vergi Atlası" />
     <meta name="publisher" content="Türkiye Vergi Atlası" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />

@@ -1,0 +1,23 @@
+# Türkiye Vergi Atlası
+
+> 81 ilin genel bütçe ve vergi gelirleri tahakkuk, tahsilat ve tahsilat/tahakkuk oranlarını harita, tablo ve il bazlı özet sayfalarla sunan ücretsiz ve bağımsız bir veri analiz aracı. Kapsam: 2004–2026, yıl, ay ve gelir kalemi seçimi.
+
+Bu site resmî bir kurum sitesi değildir. Veriler T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü yayınlarından alınır; farklılık olması hâlinde resmî yayın esastır.
+
+## Sayfalar
+- [Ana sayfa](https://turkiye-vergi-atlasi.up.railway.app/): 81 il haritası, kümülatif özet kartı, sıralı il kütüğü (tahakkuk, tahsilat, oran, Türkiye payı), il karşılaştırma ve ham Excel (`.xls`) indirme.
+- [Metodoloji ve Hakkında](https://turkiye-vergi-atlasi.up.railway.app/metodoloji): Veri kaynağı, kümülatif dönem yapısı, hesaplama tanımları, büyük şehir etkisi ve iletişim bilgileri.
+- İl sayfaları (`/il/{il-slug}`, ör. [İstanbul](https://turkiye-vergi-atlasi.up.railway.app/il/istanbul), [Ankara](https://turkiye-vergi-atlasi.up.railway.app/il/ankara), [İzmir](https://turkiye-vergi-atlasi.up.railway.app/il/izmir)): 81 il için yıllık seri, özet rakamlar ve grafik içeren ayrı sayfalar.
+
+## Veri kaynağı
+- [Genel bütçe gelirlerinin iller itibarıyla tahakkuk ve tahsilatı 2004–2026 (Muhasebat Genel Müdürlüğü)](https://muhasebat.hmb.gov.tr/genel-butce-gelirlerinin-iller-itibariyle-tahakkuk-ve-tahsilati-2004-2026): Ham Excel (`.xls`) çalışma kitapları. İndirme yalnızca orijinal `.xls` paketleri (ZIP) olarak sunulur.
+
+## Tanımlar ve okuma notları
+- **Kümülatif dönem:** Seçilen ay, yılbaşından o ayın sonuna kadarki toplamı gösterir (ör. Kasım = Ocak–Kasım toplamı, Aralık = tam yıl).
+- **Cari (nominal) tutarlar:** Rakamlar enflasyondan arındırılmamıştır; uzun dönemli kıyaslarda Türkiye payı (%) daha sağlıklıdır.
+- **Tahakkuk:** İlgili dönemde kesinleşip ödenmesi gereken alacak olarak kayda alınan toplam tutar.
+- **Tahsilat:** İlgili dönemde fiilen bütçeye (kasaya) giren net tutar.
+- **Tahsilat/tahakkuk oranı (%):** `(Tahsilat ÷ Tahakkuk) × 100`. Devreden alacak tahsilatlarıyla %100'ü aşabilir.
+- **Türkiye payı (%):** İlin tahsilatının aynı dönem ve gelir kalemindeki 81 il toplamına oranı.
+- **Varsayılan kalem:** Ana sayfa ve il sayfaları açılışta `I-Vergi Gelirleri` kalemini gösterir; `Genel Bütçe Gelirleri` vergi dışı gelirleri de içerdiği için sıralama değişebilir.
+- **İl kayıt mantığı:** Vergiler mükellefin bağlı olduğu vergi dairesi veya tahsilatı yapan saymanlığın bulunduğu ilde görünür.

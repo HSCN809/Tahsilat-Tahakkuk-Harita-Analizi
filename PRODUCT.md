@@ -21,9 +21,9 @@ Turns raw multi-sheet Treasury and Finance Ministry Excel tables (2004–2026) i
 
 ## Operating Context
 
-- Single-page Turkish (`tr-TR`) web application served via Nginx (production on Railway) and Vite/React (development).
-- Consumes existing Rust/Axum endpoints (`/api/bootstrap`, `/api/years`, `/api/config`, `/api/data`, `/api/geojson`, `/api/files`, `/api/files/download`).
-- 81 province pages (`/il/konya`) are rendered as complete HTML by the backend (`backend/src/handlers/province.rs`); their styles and chart are built from `frontend/src/il.css` and `frontend/src/il.ts`.
+- Turkish (`tr-TR`) web application served via Nginx (production on Railway) and Vite (development).
+- Home page (`/`), methodology page (`/metodoloji`), and 81 province pages (`/il/konya`) are rendered as complete HTML (SSR) by the Rust/Axum backend (`backend/src/handlers/home.rs`, `methodology.rs`, `province.rs`).
+- Client-side interactivity and styles are built with vanilla TypeScript + CSS via Vite (`frontend/src/home.ts`, `home.css`, `il.ts`, `il.css`), consuming existing Rust/Axum endpoints (`/api/bootstrap`, `/api/years`, `/api/config`, `/api/data`, `/api/geojson`, `/api/files`, `/api/files/download`).
 - Each `/api/data` query returns a single `(year, category, month)` cross-section with `summary` and 81-province `records`.
 - Users inspect provinces visually on the map, click a province to open a pinned Province Detail & Ranking Panel (comparing the province against Turkey and regional averages), filter by year, month, region (`Tüm Ülke` + 7 geographical regions), and revenue/tax category, compare top/bottom provinces, sort full 81-province tables, and download original `.xls` files.
 
@@ -44,8 +44,8 @@ Turns raw multi-sheet Treasury and Finance Ministry Excel tables (2004–2026) i
 ## Evidence on Hand
 
 - Official public dataset served live by Rust backend (`/api/bootstrap`, `/api/data`, `/api/geojson`, `/api/files`)
-- Incumbent React + TypeScript + Tailwind v4 + d3-geo + TanStack Query implementation in `frontend/src/`
-- Public SEO/PWA assets in `frontend/public/` and `frontend/index.html`
+- **Incumbent implementation:** Rust/Axum SSR (`backend/src/handlers/home.rs`, `methodology.rs`, `province.rs`) + vanilla TypeScript/CSS built with Vite (`frontend/src/`)
+- **Public SEO/PWA assets:** `frontend/public/` (`robots.txt`, `sitemap.xml`, `llms.txt`, `404.html`, `site.webmanifest`, icons, `og-image.jpg`) and SSR `<head>` in `backend/src/handlers/home.rs`
 - SEO checklist in `SEO_REHBERI.md`
 - **Absences not to fabricate:** No user testimonials, external benchmarks, unserved historical trend endpoints, or unconfirmed institutional endorsements.
 

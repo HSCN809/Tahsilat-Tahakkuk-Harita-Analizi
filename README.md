@@ -1,11 +1,11 @@
 # Türkiye Vergi Atlası
 
-> 🌍 **Provincial tax collection vs. accrual revenue analytics on interactive maps — hybrid full-stack app: Rust (Axum) API, React dashboard, Selenium data pipeline, deployed on Railway.**
+> 🌍 **Provincial tax collection vs. accrual revenue analytics on interactive maps — hybrid full-stack app: Rust (Axum) SSR & API, vanilla TypeScript/CSS frontend (Vite), Selenium data pipeline, deployed on Railway.**
 >
 > _(Details in Turkish below.)_
 
 İl bazında vergi gelirleri (tahsilat/tahakkuk) analizlerini harita ve grafiklerle
-sunan hibrit tam yığın uygulama. Backend Rust (Axum), frontend React (Vite + Nginx), veri
+sunan hibrit tam yığın uygulama. Backend Rust (Axum SSR + API), frontend vanilla TypeScript/CSS (Vite + Nginx), veri
 toplayıcı Selenium tabanlı one-shot Python scraper.
 
 Canlı uygulama: https://turkiye-vergi-atlasi.up.railway.app/
@@ -165,7 +165,7 @@ backend/
   tr.json                   # İl GeoJSON harita verisi
 frontend/
   Dockerfile                # Multi-stage Dockerfile (Vite build + Nginx alpine)
-  src/                      # React 19 (Vite, TypeScript, Tailwind) kaynak kodları
+  src/                      # Vanilla TypeScript & CSS (Vite) istemci kaynak kodları
   nginx.conf                # Üretim Nginx reverse-proxy ve güvenlik yapılandırması
 scraper/
   Dockerfile                # Bağımsız scraper container'ı (Selenium + Chromium)
@@ -258,7 +258,7 @@ Kontrol başarısız olursa o yılın eski verisi aynen kalır ve iş `failed` o
 cd backend
 cargo test
 
-# Frontend lint ve derleme (React 19, TypeScript):
+# Frontend lint ve derleme (TypeScript, Vite):
 cd frontend
 npm run lint
 npm run build
