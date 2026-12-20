@@ -260,6 +260,37 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
         .map(|d| format!(" · Güncelleme: {d}"))
         .unwrap_or_default();
     let freshness = format!("Son veri: {} {latest_year}{updated_text}", escape_html(&month));
+    let date_modified_json = config
+        .updated_on
+        .as_deref()
+        .filter(|s| {
+            let b = s.as_bytes();
+            if b.len() != 10
+                || b[4] != b'-'
+                || b[7] != b'-'
+                || !b.iter().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+            {
+                return false;
+            }
+            let (Ok(y), Ok(m), Ok(d)) = (
+                s[0..4].parse::<u32>(),
+                s[5..7].parse::<u32>(),
+                s[8..10].parse::<u32>(),
+            ) else {
+                return false;
+            };
+            let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+            let max_d = match m {
+                1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+                4 | 6 | 9 | 11 => 30,
+                2 if leap => 29,
+                2 => 28,
+                _ => return false,
+            };
+            (1..=max_d).contains(&d)
+        })
+        .map(|d| format!("\n          \"dateModified\": \"{d}\","))
+        .unwrap_or_default();
 
     let count = rows.len();
     let total_col_text = format_currency(total_collection);
@@ -545,7 +576,7 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
     <!-- İkonlar & PWA Manifest -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png?v=2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
     <link rel="manifest" href="/site.webmanifest?v=2" />
 
     <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
@@ -567,7 +598,7 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
     <meta name="twitter:title" content="İllere Göre Vergi Tahsilatı ve Tahakkuk Haritası (2004–2026) | Türkiye Vergi Atlası" />
     <meta name="twitter:description" content="Hangi il ne kadar vergi ödüyor? 81 ilin vergi tahsilatı ve tahakkuk oranları interaktif haritada (2004–2026)." />
     <meta name="twitter:image" content="https://turkiye-vergi-atlasi.up.railway.app/og-image.jpg" />
-    <meta name="twitter:image:alt" content="Türkiye Vergi Atlası Önizleme" />
+    <meta name="twitter:image:alt" content="Türkiye Vergi Atlası - 81 İl Vergi Gelirleri Tahsilat ve Tahakkuk Analizi" />
 
     <!-- Yapısal Veri (JSON-LD) - Schema.org Arama Motoru Zengin Sonuçları -->
     <script type="application/ld+json">
@@ -645,7 +676,7 @@ pub(crate) fn render_home_fragment(conn: &Connection) -> Result<String, AppError
             "name": "T.C. Hazine ve Maliye Bakanlığı Muhasebat Genel Müdürlüğü",
             "url": "https://muhasebat.hmb.gov.tr/"
           }},
-          "publisher": {{ "@id": "https://turkiye-vergi-atlasi.up.railway.app/#organization" }},
+          "publisher": {{ "@id": "https://turkiye-vergi-atlasi.up.railway.app/#organization" }},{date_modified_json}
           "variableMeasured": [
             "Tahakkuk Tutarı",
             "Tahsilat Tutarı",
@@ -1107,10 +1138,29 @@ mod tests {
         assert!(!visible.contains("KMaraş"));
         assert!(html.contains(r#"<a href="/il/istanbul" class="prov-nav-link">İstanbul</a>"#));
         assert!(html.contains(r#"href="/metodoloji""#));
+        assert!(html.contains(r#"href="/apple-touch-icon.png?v=2""#));
+        assert!(html.contains(r#"<meta name="twitter:image:alt" content="Türkiye Vergi Atlası - 81 İl Vergi Gelirleri Tahsilat ve Tahakkuk Analizi" />"#));
+        assert!(!html.contains(r#""dateModified""#));
         assert!(!html.contains("about-methodology-heading"));
         assert!(!visible.to_lowercase().contains("csv"));
 
         let words = visible.split_whitespace().count();
         assert!(words > 1500, "Ham HTML kelime sayısı 1500'ü geçmeli, bulunan: {words}");
+
+        conn.execute(
+            "INSERT INTO year_updates (year, updated_on) VALUES (2026, 'not-a-date')",
+            [],
+        )
+        .unwrap();
+        let html_bad_date = render_home_fragment(&conn).unwrap();
+        assert!(!html_bad_date.contains(r#""dateModified""#));
+
+        conn.execute(
+            "UPDATE year_updates SET updated_on = '2026-12-16' WHERE year = 2026",
+            [],
+        )
+        .unwrap();
+        let html_with_date = render_home_fragment(&conn).unwrap();
+        assert!(html_with_date.contains(r#""dateModified": "2026-12-16","#));
     }
 }

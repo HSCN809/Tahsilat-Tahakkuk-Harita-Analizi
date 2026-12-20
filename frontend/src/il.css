@@ -1,7 +1,10 @@
 /* İl sayfaları (/il/...). HTML'i backend province.rs üretir; bu dosya /il.css olarak sunulur. */
-@import "@fontsource/source-sans-3/400.css";
-@import "@fontsource/source-sans-3/600.css";
-@import "@fontsource/source-sans-3/700.css";
+@import "@fontsource/source-sans-3/latin-ext-400.css";
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/source-sans-3/latin-ext-600.css";
+@import "@fontsource/source-sans-3/latin-600.css";
+@import "@fontsource/source-sans-3/latin-ext-700.css";
+@import "@fontsource/source-sans-3/latin-700.css";
 
 :root { color-scheme: light; --vurgu: #9e2a2b; --ink: #1e242b; --soluk: #525a63; --cizgi: #d9d4c9; --olumlu: #1b6b63; }
 *, ::before, ::after { box-sizing: border-box; }

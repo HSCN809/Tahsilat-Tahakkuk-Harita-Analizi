@@ -119,9 +119,34 @@ async fn test_years_and_config_endpoints() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers().get(header::CACHE_CONTROL).unwrap(),
+        "public, max-age=300, stale-while-revalidate=600"
+    );
+    let years_etag = resp.headers().get(header::ETAG).unwrap().to_str().unwrap().to_string();
     let body = resp.into_body().collect().await.unwrap().to_bytes();
     let json: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(json["years"], serde_json::json!([2025]));
+
+    // /api/years If-None-Match -> 304 Not Modified
+    let resp_304 = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/years")
+                .header(header::IF_NONE_MATCH, &years_etag)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp_304.status(), StatusCode::NOT_MODIFIED);
+    assert_eq!(resp_304.headers().get(header::ETAG).unwrap(), years_etag.as_str());
+    assert_eq!(
+        resp_304.headers().get(header::CACHE_CONTROL).unwrap(),
+        "public, max-age=300, stale-while-revalidate=600"
+    );
+    assert!(resp_304.into_body().collect().await.unwrap().to_bytes().is_empty());
 
     // /api/config?year=2025
     let resp2 = app
@@ -130,18 +155,25 @@ async fn test_years_and_config_endpoints() {
         .await
         .unwrap();
     assert_eq!(resp2.status(), StatusCode::OK);
+    assert_eq!(
+        resp2.headers().get(header::CACHE_CONTROL).unwrap(),
+        "public, max-age=300, stale-while-revalidate=600"
+    );
+    assert!(resp2.headers().contains_key(header::ETAG));
     let body2 = resp2.into_body().collect().await.unwrap().to_bytes();
     let json2: Value = serde_json::from_slice(&body2).unwrap();
     assert_eq!(json2["year"], 2025);
     assert_eq!(json2["months"], serde_json::json!(["Ocak", "Şubat"]));
     assert_eq!(json2["categories"][0]["name"], "Gelir Vergisi");
 
-    // /api/config?year=1990 (Geçersiz yıl -> 400 Bad Request)
+    // /api/config?year=1990 (Geçersiz yıl -> 400 Bad Request, cachelenmemeli)
     let resp_bad = app
         .oneshot(Request::builder().uri("/api/config?year=1990").body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(resp_bad.status(), StatusCode::BAD_REQUEST);
+    assert!(!resp_bad.headers().contains_key(header::CACHE_CONTROL));
+    assert!(!resp_bad.headers().contains_key(header::ETAG));
 }
 
 #[tokio::test]
@@ -161,6 +193,11 @@ async fn test_data_endpoint_calculation() {
         .await
         .unwrap();
     assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers().get(header::CACHE_CONTROL).unwrap(),
+        "public, max-age=300, stale-while-revalidate=600"
+    );
+    assert!(resp.headers().contains_key(header::ETAG));
     let body = resp.into_body().collect().await.unwrap().to_bytes();
     let json: Value = serde_json::from_slice(&body).unwrap();
 
@@ -532,6 +569,7 @@ async fn test_geojson_endpoint() {
     let app = create_app(state);
 
     let resp = app
+        .clone()
         .oneshot(Request::builder().uri("/api/geojson").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -543,10 +581,29 @@ async fn test_geojson_endpoint() {
     );
     assert_eq!(
         resp.headers().get(header::CACHE_CONTROL).unwrap(),
-        "public, max-age=31536000, immutable"
+        "public, max-age=86400, stale-while-revalidate=604800"
     );
+    let etag = resp.headers().get(header::ETAG).unwrap().to_str().unwrap().to_string();
     let body = resp.into_body().collect().await.unwrap().to_bytes();
     assert_eq!(body.as_ref(), b"{\"type\": \"FeatureCollection\", \"features\": []}");
+
+    let resp_304 = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/geojson")
+                .header(header::IF_NONE_MATCH, &etag)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp_304.status(), StatusCode::NOT_MODIFIED);
+    assert_eq!(
+        resp_304.headers().get(header::CACHE_CONTROL).unwrap(),
+        "public, max-age=86400, stale-while-revalidate=604800"
+    );
+    assert_eq!(resp_304.headers().get(header::ETAG).unwrap(), etag.as_str());
+    assert!(resp_304.into_body().collect().await.unwrap().to_bytes().is_empty());
 }
 
 #[tokio::test]
@@ -561,6 +618,11 @@ async fn test_bootstrap_endpoint() {
         .unwrap();
 
     assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers().get(header::CACHE_CONTROL).unwrap(),
+        "public, max-age=300, stale-while-revalidate=600"
+    );
+    assert!(resp.headers().contains_key(header::ETAG));
     let body = resp.into_body().collect().await.unwrap().to_bytes();
     let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert!(json.get("years").is_some());

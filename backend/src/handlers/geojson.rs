@@ -1,20 +1,20 @@
 use axum::extract::State;
-use axum::http::header::{CACHE_CONTROL, CONTENT_TYPE};
 use axum::http::HeaderMap;
-use bytes::Bytes;
+use axum::response::Response;
 
+use crate::handlers::data::cached_bytes_response;
 use crate::security::AppError;
 use crate::state::AppState;
 
+const GEOJSON_CACHE_CONTROL: &str = "public, max-age=86400, stale-while-revalidate=604800";
+
 pub async fn get_geojson(
     State(state): State<AppState>,
-) -> Result<(HeaderMap, Bytes), AppError> {
-    let mut headers = HeaderMap::new();
-    headers.insert(CONTENT_TYPE, "application/json".parse().unwrap());
-    headers.insert(
-        CACHE_CONTROL,
-        "public, max-age=31536000, immutable".parse().unwrap(),
-    );
-
-    Ok((headers, (*state.geojson_cache).clone()))
+    req_headers: HeaderMap,
+) -> Result<Response, AppError> {
+    Ok(cached_bytes_response(
+        &req_headers,
+        (*state.geojson_cache).clone(),
+        GEOJSON_CACHE_CONTROL,
+    ))
 }

@@ -1,7 +1,10 @@
 /* Ana sayfa (/). HTML'i backend home.rs üretir; bu dosya /home.css olarak sunulur. */
-@import "@fontsource/source-sans-3/400.css";
-@import "@fontsource/source-sans-3/600.css";
-@import "@fontsource/source-sans-3/700.css";
+@import "@fontsource/source-sans-3/latin-ext-400.css";
+@import "@fontsource/source-sans-3/latin-400.css";
+@import "@fontsource/source-sans-3/latin-ext-600.css";
+@import "@fontsource/source-sans-3/latin-600.css";
+@import "@fontsource/source-sans-3/latin-ext-700.css";
+@import "@fontsource/source-sans-3/latin-700.css";
 
 :root {
   color-scheme: light;

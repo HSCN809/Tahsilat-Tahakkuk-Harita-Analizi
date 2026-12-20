@@ -62,7 +62,7 @@ pub(crate) fn render(conn: &Connection) -> Result<String, AppError> {
 <link rel="canonical" href="{SITE}/metodoloji">
 <meta name="theme-color" content="#F7F5F0">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
-<link rel="apple-touch-icon" sizes="180x180" href="/icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{SITE}/metodoloji">
 <meta property="og:title" content="{title}">
